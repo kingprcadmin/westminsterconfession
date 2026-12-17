@@ -11,3 +11,5 @@ Preview locally: `python3 -m http.server 8765 --directory docs`, then open http:
 
 - When you change files, bump `?v=` in `docs/index.html` and `DATA_VERSION` in `docs/js/app.js` so visitors do not get stale cached copies.
 - Shorter Catechism proofs are the 1648 originals (from thewestminsterstandard.org) with KJV text filled in from a public-domain KJV; built by `tools/sc1648.py`.
+
+Before pushing a change, run `tools/bump-version.sh`. Open pages check `docs/version.json` and reload once when a newer release is live, so visitors see changes without a hard refresh.
