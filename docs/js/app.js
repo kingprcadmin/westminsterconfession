@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "22"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "23"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -733,7 +733,7 @@
   }
   function drawScore(panel, PM, psalm, infos, ps, n, v, wide) {
     var st = panel.state, box = panel.querySelector(".score");
-    var narrow = !wide && box.clientWidth > 0 && box.clientWidth < 560;
+    var narrow = !wide && !document.body.classList.contains("music-full") && box.clientWidth > 0 && box.clientWidth < 560;
     panel.narrow = narrow;
     var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('16px "EB Garamond"'), document.fonts.load('italic 16px "EB Garamond"'), document.fonts.load('12px Inter')]).catch(function () {}) : Promise.resolve();
     return Promise.all([musicJson("tunes/" + st.tune), fonts]).then(function (r) {
@@ -747,7 +747,13 @@
       abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" ' + (narrow ? 14 : 15) + '\n%%annotationfont "EB Garamond" 14\n');
       var vis = null;
       var notes = Math.max.apply(null, tune.systems.map(function (sy) { return (String(sy.s).replace(/![^!]*!/g, "").match(/[A-Ga-g]/g) || []).length; }));
-      var svg = PM.renderAbc(abc, narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] }, visualObjOut: function (o) { vis = o; } } : { staffWidth: Math.min(1400, Math.max(820, notes * 60)), visualObjOut: function (o) { vis = o; } });
+      // Full screen: one line of the psalm per line of music, drawn at the screen's own width so the words have room.
+      var full = !wide && document.body.classList.contains("music-full");
+      var opts = narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
+        : full ? { staffWidth: Math.max(620, Math.min(1100, box.clientWidth - 30)), abcjsRender: { lineBreaks: [phraseBreaks(tune, 8)] } }
+        : { staffWidth: Math.min(1400, Math.max(820, notes * 60)) };
+      opts.visualObjOut = function (o) { vis = o; };
+      var svg = PM.renderAbc(abc, opts);
       var w = +svg.getAttribute("width"), h = +svg.getAttribute("height");
       if (w && h) { svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.removeAttribute("width"); svg.removeAttribute("height"); }
       svg.setAttribute("aria-hidden", "true");
@@ -757,7 +763,8 @@
   }
   // On phones each line of music holds one line of the psalm: break after every phrase mark (||),
   // and split any line that would still be long.
-  function phraseBreaks(tune) {
+  function phraseBreaks(tune, maxBars) {
+    maxBars = maxBars || 5;
     var ends = [], m = -1;
     tune.systems.forEach(function (sy) {
       var s = String(sy.s).replace(/![^!]*!|"[^"]*"/g, ""), re = /\|\]|\|\||\[\||\|:|:\||::|\|/g, last = 0, x;
@@ -768,7 +775,7 @@
     });
     var out = [], prev = -1;
     ends.filter(function (b) { return b < m; }).concat([m]).forEach(function (b) {
-      if (b - prev > 5) out.push(prev + Math.ceil((b - prev) / 2));
+      if (b - prev > maxBars) out.push(prev + Math.ceil((b - prev) / 2));
       if (b < m) out.push(b);
       prev = b;
     });

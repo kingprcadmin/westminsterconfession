@@ -1,5 +1,5 @@
 // Keeps the site and all its texts on the device so it works without a connection.
-var V = "22";
+var V = "23";
 var CACHE = "wh-" + V;
 var DATA = ["wcf", "lc", "sc", "harmony", "psalter", "form-of-government", "directory-publick-worship",
   "directory-family-worship", "sum-of-saving-knowledge", "gebbie", "murray-minority-report"];

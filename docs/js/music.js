@@ -315,7 +315,7 @@ function formatHead(abc, config) {
 
         {
           ////let dynamicsX = headEl.getAttribute("x") - dynamicOffset;////headEl.getAttribute("x") - dynamicsEl.getBBox().width - headEl.getBBox().width/2;
-          let verseX = headEl.getAttribute("x") - verseOffset; ////dynamicsX - verseEl.getBBox().width;
+          let verseX = headEl.getAttribute("x") - verseOffset - 6; // site: a little room between the verse number and its first word ////dynamicsX - verseEl.getBBox().width;
 
           let dynamicsX = headEl.getAttribute("x") - (dynamicRight + ((dynamicLeft ? dynamicLeft : verseLeft) - dynamicRight) / 2);
           verseEl.setAttribute("x", verseX);
