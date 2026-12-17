@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "25"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "26"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -905,6 +905,7 @@
       ["/harmony", "The Harmony", "The Confession, Catechisms, Form of Government, Directories, and Sum of Saving Knowledge set side by side under each head of doctrine."],
       ["/doc/wcf", "The Documents", "Read each of the Standards on its own, with the Scripture proofs in the King James Version."],
       ["/psalter", "The Psalter", "The Psalms of David in Metre, appointed by the Church of Scotland in 1650 to be sung in congregations and families."],
+      ["/memory", "Catechism Memory", "Learn the Shorter or Larger Catechism together as a family, and see where each person is."],
       ["/essay/gebbie", "Experimental Religion", "Douglas Gebbie on the call to faith, to assurance, and to self-examination in the Westminster Standards."],
       ["/essay/murray", "Psalmody", "The Minority Report of John Murray and William Young on song in the public worship of God (1947)."]
     ].map(function (c) { return '<a class="home-card" href="' + c[0] + '"><span class="home-card-title">' + c[1] + '</span><span class="home-card-text">' + c[2] + "</span></a>"; }).join("");
@@ -929,6 +930,310 @@
       '<section class="timeline-wrap"><h2>A short history</h2><ol class="timeline">' + timeline + "</ol></section></div>";
     window.scrollTo(0, 0);
   }
+
+  // ---------- Settings: text size, theme, offline copy ----------
+  var SIZES = [["s", "Small"], ["m", "Standard"], ["l", "Large"], ["xl", "Larger"]];
+  var THEMES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match this device"]];
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function applyLook() {
+    var d = document.documentElement, t = store.get("theme", "light");
+    d.setAttribute("data-size", store.get("textSize", "m"));
+    var dark = t === "dark" || (t === "auto" && darkQuery && darkQuery.matches);
+    if (dark) d.setAttribute("data-theme", "dark"); else d.removeAttribute("data-theme");
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", dark ? "#3a1414" : "#5b1f1f");
+    document.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { if (p.redraw) p.redraw(); });
+  }
+  if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", applyLook);
+  applyLook();
+
+  // Everything the site needs to work with no connection: the texts, the music, and the organ notes the player uses.
+  var SOUND = "https://paulrosen.github.io/midi-js-soundfonts/abcjs/church_organ-mp3/";
+  var NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+  function soundUrls() {
+    var out = [];
+    for (var o = 1; o <= 6; o++) NOTE_NAMES.forEach(function (n) { out.push(SOUND + n + o + ".mp3"); });
+    return out.slice(4, 62); // E1 to D6: every note the psalm tunes use
+  }
+  var offlineJob = null;
+  function saveOffline(progress) {
+    if (offlineJob) return offlineJob;
+    if (!window.caches) return Promise.reject(new Error("This browser cannot keep a copy for offline use."));
+    var V = DATA_VERSION;
+    offlineJob = fetch("/music/files.json?v=" + V).then(function (r) { return r.json(); }).then(function (f) {
+      var site = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/js/music.js?v=" + V, "/manifest.webmanifest", "/img/logo.svg", "/img/prc-emblem.png", "/img/icon-192.png",
+        "/music/tuneInfos.json?v=" + V, "/music/recommendations.json?v=" + V]
+        .concat(Object.keys(DOCS).map(function (k) { return "/data/" + DOCS[k].file + ".json?v=" + V; }))
+        .concat(["harmony", "psalter", "gebbie", "murray-minority-report"].map(function (d) { return "/data/" + d + ".json?v=" + V; }))
+        .concat(f.psalms.map(function (p) { return "/music/psalms/" + p + ".json?v=" + V; }))
+        .concat(f.tunes.map(function (t) { return "/music/tunes/" + t + ".json?v=" + V; }));
+      var jobs = site.map(function (u) { return ["wh-" + V, u]; }).concat(soundUrls().map(function (u) { return ["wh-ext", u]; }));
+      var done = 0, failed = 0, i = 0;
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      function worker() {
+        if (i >= jobs.length) return Promise.resolve();
+        var j = jobs[i++];
+        return caches.open(j[0]).then(function (c) {
+          return c.match(j[1]).then(function (hit) {
+            if (hit) return;
+            return fetch(j[1], { mode: j[0] === "wh-ext" ? "cors" : "same-origin" }).then(function (res) {
+              if (res.ok) return c.put(j[1], res); failed++;
+            });
+          });
+        }).catch(function () { failed++; }).then(function () { done++; if (progress) progress(done, jobs.length); return worker(); });
+      }
+      var pool = []; for (var k = 0; k < 8; k++) pool.push(worker());
+      return Promise.all(pool).then(function () {
+        if (failed > 3) throw new Error(failed + " files could not be saved. Check the connection and try again.");
+        store.set("offline", V);
+      });
+    });
+    offlineJob.then(function () { offlineJob = null; }, function () { offlineJob = null; });
+    return offlineJob;
+  }
+  // When the site is updated, refresh the offline copy quietly for anyone who saved one.
+  if (store.get("offline", null) && store.get("offline", null) !== DATA_VERSION && navigator.onLine !== false) {
+    setTimeout(function () { saveOffline().catch(function () {}); }, 6000);
+  }
+
+  function segmented(name, options, current) {
+    return '<div class="seg" role="radiogroup">' + options.map(function (o) {
+      return '<button type="button" role="radio" aria-checked="' + (o[0] === current) + '" data-' + name + '="' + o[0] + '"' + (o[0] === current ? ' class="on"' : "") + ">" + esc(o[1]) + "</button>";
+    }).join("") + "</div>";
+  }
+  function renderSettings() {
+    setTitle("Settings");
+    var saved = store.get("offline", null);
+    app.innerHTML = '<div class="prose settings"><p class="eyebrow">Settings</p><h1>Settings</h1>' +
+      '<p class="lede">These choices are kept on this device.</p>' +
+      '<section class="set-card"><h2>Text size</h2>' + segmented("size", SIZES, store.get("textSize", "m")) +
+      '<p class="set-sample">Man\'s chief end is to glorify God, and to enjoy him forever.</p></section>' +
+      '<section class="set-card"><h2>Appearance</h2>' + segmented("theme", THEMES, store.get("theme", "light")) +
+      '<p class="set-note">Dark is easier on the eyes for evening worship. “Match this device” follows your phone or computer.</p></section>' +
+      '<section class="set-card"><h2>Use without a connection</h2>' +
+      '<p class="set-note">Save the whole site to this device: every document, all 150 psalms with their tunes, and the organ sound for playing them. It takes about 6 MB.</p>' +
+      '<p class="off-status">' + (saved ? "✓ Saved on this device. It updates itself when the site changes." : "Not saved yet. Pages you have opened are kept, but not the rest.") + "</p>" +
+      '<div class="off-bar" hidden><span></span></div>' +
+      '<button type="button" class="btn off-save">' + (saved ? "Check the offline copy" : "Save everything to this device") + "</button></section></div>";
+    app.querySelectorAll("[data-size]").forEach(function (b) {
+      b.addEventListener("click", function () { store.set("textSize", b.getAttribute("data-size")); applyLook(); renderSettings(); });
+    });
+    app.querySelectorAll("[data-theme]").forEach(function (b) {
+      b.addEventListener("click", function () { store.set("theme", b.getAttribute("data-theme")); applyLook(); renderSettings(); });
+    });
+    var btn = app.querySelector(".off-save"), bar = app.querySelector(".off-bar"), status = app.querySelector(".off-status");
+    btn.addEventListener("click", function () {
+      btn.disabled = true; bar.hidden = false; status.textContent = "Saving…";
+      saveOffline(function (d, n) { bar.firstChild.style.width = Math.round(d / n * 100) + "%"; status.textContent = "Saving… " + d + " of " + n + " files"; }).then(function () {
+        status.textContent = "✓ Saved on this device. It updates itself when the site changes.";
+        btn.textContent = "Check the offline copy"; btn.disabled = false;
+      }).catch(function (e) { status.textContent = e.message; btn.disabled = false; });
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Catechism memory ----------
+  var MEM_STATUS = [["0", "Not started"], ["1", "Working"], ["2", "Memorized"]];
+  var CATS = { sc: { name: "Shorter Catechism", doc: "sc" }, lc: { name: "Larger Catechism", doc: "lc" } };
+  var mem = null, memView = { member: null, practice: null, filter: "all" };
+  function memLoad() {
+    mem = store.get("memory", null) || { members: [], status: {}, cat: "sc" };
+    if (!CATS[mem.cat]) mem.cat = "sc";
+    return mem;
+  }
+  function memSave() { store.set("memory", mem); }
+  function memStatus(id, n) { var s = mem.status[id] && mem.status[id][mem.cat]; return (s && s[n]) || 0; }
+  function memSet(id, n, v) {
+    mem.status[id] = mem.status[id] || {}; mem.status[id][mem.cat] = mem.status[id][mem.cat] || {};
+    if (+v) mem.status[id][mem.cat][n] = +v; else delete mem.status[id][mem.cat][n];
+    memSave();
+  }
+  function plainAnswer(s) { return String(s || "").replace(/\{\{fn:[^}]*\}\}/g, "").replace(/<[^>]+>/g, "").replace(/\s+([,;:.?])/g, "$1").trim(); }
+  function memCounts(id, qs) {
+    var c = [0, 0, 0]; qs.forEach(function (q) { c[memStatus(id, q.n)]++; }); return c;
+  }
+  function memBar(c, total) {
+    return '<div class="mem-bar" aria-hidden="true"><span class="s2" style="width:' + (c[2] / total * 100) + '%"></span><span class="s1" style="width:' + (c[1] / total * 100) + '%"></span></div>';
+  }
+  function renderMemory() {
+    setTitle("Catechism Memory");
+    memLoad();
+    return loadDoc(CATS[mem.cat].doc).then(function (d) {
+      var qs = d.questions;
+      if (memView.member && !mem.members.some(function (m) { return m.id === memView.member; })) memView.member = null;
+      if (memView.practice) return memPractice(qs);
+      if (memView.member) return memMember(qs);
+      memFamily(qs);
+    });
+  }
+  function memHead(sub) {
+    return '<header class="mem-head"><p class="eyebrow">Catechism Memory</p><h1>' + sub + "</h1>" +
+      '<div class="mem-cat">' + segmented("cat", [["sc", "Shorter Catechism"], ["lc", "Larger Catechism"]], mem.cat) + "</div></header>";
+  }
+  function bindCat() {
+    app.querySelectorAll("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { mem.cat = b.getAttribute("data-cat"); memSave(); memView.practice = null; renderMemory(); });
+    });
+  }
+  function memFamily(qs) {
+    var cards = mem.members.map(function (m) {
+      var c = memCounts(m.id, qs);
+      var strip = qs.map(function (q) { return '<i class="s' + memStatus(m.id, q.n) + '"></i>'; }).join("");
+      return '<div class="mem-card" data-id="' + m.id + '"><div class="mem-card-top"><h2>' + esc(m.name) + "</h2>" +
+        '<button type="button" class="mem-edit" aria-label="Rename or remove ' + esc(m.name) + '">Edit</button></div>' +
+        memBar(c, qs.length) +
+        '<p class="mem-counts"><span class="k2">' + c[2] + ' memorized</span><span class="k1">' + c[1] + ' working</span><span class="k0">' + c[0] + " not started</span></p>" +
+        '<div class="mem-strip" title="Each square is one question">' + strip + "</div>" +
+        '<div class="mem-actions"><button type="button" class="btn mem-practise">Practise</button><button type="button" class="mem-open">See every question</button></div></div>';
+    }).join("");
+    app.innerHTML = '<div class="memory">' + memHead("Learning the Catechism together") +
+      '<p class="lede">Add each member of the family, then practise one question at a time. Mark each question as <b class="k1">working</b> or <b class="k2">memorized</b> to see where everyone is.</p>' +
+      (mem.members.length ? '<div class="mem-grid">' + cards + "</div>" : '<p class="mem-empty">No one added yet. Start by adding yourself or a child below.</p>') +
+      '<form class="mem-add"><label for="mem-name">Add a family member</label><div><input id="mem-name" type="text" maxlength="40" placeholder="Name" autocomplete="off"><button type="submit" class="btn">Add</button></div></form>' +
+      '<details class="mem-backup"><summary>Back up or move this progress</summary><p>Progress is kept only on this device. Save a backup file to keep it safe, or to carry it to another phone or computer.</p>' +
+      '<button type="button" class="mem-export">Save a backup file</button> <label class="mem-import">Restore from a backup<input type="file" accept="application/json,.json" hidden></label></details></div>';
+    bindCat();
+    app.querySelector(".mem-add").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = app.querySelector("#mem-name").value.trim(); if (!name) return;
+      mem.members.push({ id: "m" + Date.now().toString(36), name: name }); memSave(); renderMemory();
+    });
+    app.querySelectorAll(".mem-card").forEach(function (card) {
+      var id = card.getAttribute("data-id");
+      card.querySelector(".mem-practise").addEventListener("click", function () { memView.member = id; memView.practice = { setup: true }; renderMemory().then(function () { window.scrollTo(0, 0); }); });
+      card.querySelector(".mem-open").addEventListener("click", function () { memView.member = id; memView.filter = "all"; renderMemory().then(function () { window.scrollTo(0, 0); }); });
+      card.querySelector(".mem-edit").addEventListener("click", function () {
+        var m = mem.members.filter(function (x) { return x.id === id; })[0];
+        var top = card.querySelector(".mem-card-top");
+        top.innerHTML = '<input type="text" maxlength="40" value="' + esc(m.name) + '" aria-label="Name"><button type="button" class="mem-ok">Save</button><button type="button" class="mem-del">Remove</button>';
+        top.querySelector("input").focus();
+        top.querySelector(".mem-ok").addEventListener("click", function () { var v = top.querySelector("input").value.trim(); if (v) { m.name = v; memSave(); } renderMemory(); });
+        top.querySelector(".mem-del").addEventListener("click", function () {
+          if (!confirm("Remove " + m.name + " and all of their progress?")) return;
+          mem.members = mem.members.filter(function (x) { return x.id !== id; }); delete mem.status[id]; memSave(); renderMemory();
+        });
+      });
+    });
+    app.querySelector(".mem-export").addEventListener("click", function () {
+      var blob = new Blob([JSON.stringify({ kind: "westminster-memory", saved: new Date().toISOString(), memory: mem }, null, 1)], { type: "application/json" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "catechism-memory-backup.json";
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    });
+    app.querySelector(".mem-import input").addEventListener("change", function () {
+      var f = this.files[0]; if (!f) return;
+      f.text().then(function (t) {
+        var j = JSON.parse(t); if (!j || j.kind !== "westminster-memory" || !j.memory || !Array.isArray(j.memory.members)) throw new Error();
+        if (!confirm("Replace the progress on this device with the backup from " + (j.saved || "").slice(0, 10) + "?")) return;
+        mem = j.memory; memSave(); renderMemory();
+      }).catch(function () { alert("That file is not a Catechism Memory backup."); });
+    });
+  }
+  function memberName() { return esc(mem.members.filter(function (m) { return m.id === memView.member; })[0].name); }
+  function memMember(qs) {
+    var id = memView.member, c = memCounts(id, qs), f = memView.filter;
+    var rows = qs.filter(function (q) { return f === "all" || String(memStatus(id, q.n)) === f; }).map(function (q) {
+      var s = memStatus(id, q.n);
+      return '<li class="mem-q s' + s + '"><details><summary><span class="mem-n">Q. ' + q.n + "</span> " + esc(plainAnswer(q.q)) + "</summary><p>" + esc(plainAnswer(q.a)) + "</p></details>" +
+        segmented("st-" + q.n, MEM_STATUS, String(s)) + "</li>";
+    }).join("");
+    app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← The whole family</button>' + memHead(memberName()) +
+      memBar(c, qs.length) +
+      '<p class="mem-counts"><span class="k2">' + c[2] + ' memorized</span><span class="k1">' + c[1] + ' working</span><span class="k0">' + c[0] + " not started</span></p>" +
+      '<p><button type="button" class="btn mem-practise">Practise</button></p>' +
+      '<div class="mem-filter">' + segmented("filter", [["all", "All"], ["0", "Not started"], ["1", "Working"], ["2", "Memorized"]], f) + "</div>" +
+      '<ol class="mem-list">' + (rows || '<li class="mem-none">No questions here yet.</li>') + "</ol></div>";
+    bindCat();
+    app.querySelector(".mem-back").addEventListener("click", function () { memView.member = null; renderMemory().then(function () { window.scrollTo(0, 0); }); });
+    app.querySelector(".mem-practise").addEventListener("click", function () { memView.practice = { setup: true }; renderMemory().then(function () { window.scrollTo(0, 0); }); });
+    app.querySelectorAll("[data-filter]").forEach(function (b) { b.addEventListener("click", function () { memView.filter = b.getAttribute("data-filter"); var y = window.scrollY; renderMemory().then(function () { window.scrollTo(0, y); }); }); });
+    qs.forEach(function (q) {
+      app.querySelectorAll("[data-st-" + q.n + "]").forEach(function (b) {
+        b.addEventListener("click", function () { memSet(id, q.n, b.getAttribute("data-st-" + q.n)); var y = window.scrollY; renderMemory().then(function () { window.scrollTo(0, y); }); });
+      });
+    });
+  }
+  function memPractice(qs) {
+    var id = memView.member, p = memView.practice;
+    if (p.setup) {
+      var c = memCounts(id, qs);
+      var firstNew = qs.filter(function (q) { return !memStatus(id, q.n); })[0];
+      app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← ' + memberName() + "</button>" + memHead("Practise with " + memberName()) +
+        '<div class="mem-choices">' +
+        '<button type="button" data-go="1"' + (c[1] ? "" : " disabled") + '><b>Questions being learned</b><span>' + c[1] + " marked working</span></button>" +
+        '<button type="button" data-go="new"' + (firstNew ? "" : " disabled") + '><b>Start the next new questions</b><span>' + (firstNew ? "From Q. " + firstNew.n + ", five at a time" : "None left") + "</span></button>" +
+        '<button type="button" data-go="2"' + (c[2] ? "" : " disabled") + '><b>Review what is memorized</b><span>' + c[2] + " memorized, in a shuffled order</span></button>" +
+        '<div class="mem-range"><b>Choose questions</b><span>From <input type="number" min="1" max="' + qs.length + '" value="1" class="r-from"> to <input type="number" min="1" max="' + qs.length + '" value="' + Math.min(10, qs.length) + '" class="r-to"></span><button type="button" data-go="range">Start</button></div>' +
+        "</div></div>";
+      bindCat();
+      app.querySelector(".mem-back").addEventListener("click", function () { memView.practice = null; renderMemory(); });
+      app.querySelectorAll("[data-go]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var g = b.getAttribute("data-go"), list;
+          if (g === "1") list = qs.filter(function (q) { return memStatus(id, q.n) === 1; });
+          else if (g === "2") list = qs.filter(function (q) { return memStatus(id, q.n) === 2; }).sort(function () { return Math.random() - .5; });
+          else if (g === "new") list = qs.filter(function (q) { return !memStatus(id, q.n); }).slice(0, 5);
+          else {
+            var a = +app.querySelector(".r-from").value || 1, z = +app.querySelector(".r-to").value || a;
+            if (z < a) { var t = a; a = z; z = t; }
+            list = qs.filter(function (q) { return q.n >= a && q.n <= z; });
+          }
+          if (!list.length) return;
+          memView.practice = { list: list.map(function (q) { return q.n; }), i: 0, shown: false, marks: [0, 0, 0] };
+          renderMemory();
+        });
+      });
+      return;
+    }
+    if (p.i >= p.list.length) {
+      app.innerHTML = '<div class="memory">' + memHead("Well done, " + memberName()) +
+        '<div class="mem-done"><p>' + p.list.length + " question" + (p.list.length === 1 ? "" : "s") + " practised.</p>" +
+        '<p class="mem-counts"><span class="k2">' + p.marks[2] + ' memorized</span><span class="k1">' + p.marks[1] + " still working</span></p>" +
+        '<p><button type="button" class="btn mem-again">Practise more</button> <button type="button" class="mem-back2">See ' + memberName() + "’s progress</button></p></div></div>";
+      bindCat();
+      app.querySelector(".mem-again").addEventListener("click", function () { memView.practice = { setup: true }; renderMemory(); });
+      app.querySelector(".mem-back2").addEventListener("click", function () { memView.practice = null; renderMemory(); });
+      return;
+    }
+    var q = qs.filter(function (x) { return x.n === p.list[p.i]; })[0], s = memStatus(id, q.n);
+    app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← Stop practising</button>' +
+      '<div class="mem-flash"><p class="mem-step">' + memberName() + " · " + (p.i + 1) + " of " + p.list.length + " · " + MEM_STATUS[s][1].toLowerCase() + "</p>" +
+      '<p class="mem-qn">Question ' + q.n + "</p><p class=\"mem-qq\">" + esc(plainAnswer(q.q)) + "</p>" +
+      (p.shown ? '<p class="mem-qa">' + esc(plainAnswer(q.a)) + "</p>" +
+        '<p class="mem-ask">How did it go?</p><div class="mem-marks"><button type="button" data-mark="2" class="k2">Memorized</button><button type="button" data-mark="1" class="k1">Still working on it</button></div>'
+        : '<p class="mem-say">Say the answer, then check it.</p><button type="button" class="btn mem-show">Show the answer</button>') +
+      '<div class="mem-nav"><button type="button" class="mem-prev"' + (p.i ? "" : " disabled") + '>← Previous</button><button type="button" class="mem-skip">Skip →</button></div></div></div>';
+    app.querySelector(".mem-back").addEventListener("click", function () { memView.practice = null; renderMemory(); });
+    var show = app.querySelector(".mem-show");
+    if (show) { show.addEventListener("click", function () { p.shown = true; renderMemory(); }); show.focus(); }
+    app.querySelectorAll("[data-mark]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var v = +b.getAttribute("data-mark");
+        memSet(id, q.n, v); p.marks[v]++; p.i++; p.shown = false; renderMemory();
+      });
+    });
+    app.querySelector(".mem-prev").addEventListener("click", function () { p.i = Math.max(0, p.i - 1); p.shown = false; renderMemory(); });
+    app.querySelector(".mem-skip").addEventListener("click", function () { p.i++; p.shown = false; renderMemory(); });
+  }
+
+  // ---------- Privacy ----------
+  function renderPrivacy() {
+    setTitle("Privacy");
+    app.innerHTML = '<div class="prose"><p class="eyebrow">Privacy</p><h1>Privacy</h1>' + PRIVACY_HTML + "</div>";
+    window.scrollTo(0, 0);
+  }
+  var PRIVACY_HTML =
+    "<p><em>Last updated 17 December 2026.</em></p>" +
+    "<p>This site and app do not ask for your name, email, or any account. They show no advertising and do not track you.</p>" +
+    "<h2>What stays on your device</h2>" +
+    "<p>Your settings (text size, light or dark, how proofs are shown), the names and progress you enter in Catechism Memory, and any copy you save for offline use are stored only on your own phone or computer. They are never sent to us or anyone else. You can remove them at any time by clearing this site’s data in your browser, or by deleting the app.</p>" +
+    "<h2>Services the site uses</h2>" +
+    "<p>Like any website, these services receive the ordinary technical details of a request, such as your IP address and browser type, when they deliver their part of the page:</p><ul>" +
+    "<li><b>GitHub Pages</b> hosts the site, and <b>Cloudflare</b> provides its web address.</li>" +
+    "<li><b>Google Fonts</b> supplies the typefaces.</li>" +
+    "<li><b>Logos Reftagger</b> shows the King James text when you hover over or tap a Scripture reference.</li>" +
+    "<li>The organ sound for playing the psalm tunes comes from a public collection hosted on GitHub.</li></ul>" +
+    "<p>We do not receive personal information from these services, and we do not use analytics or advertising cookies.</p>" +
+    "<h2>Children</h2><p>Catechism Memory may hold a child’s first name, entered by a parent. It stays on the family’s own device and is never collected.</p>" +
+    "<h2>Questions</h2><p>This site serves the Presbyterian Reformed Church. Questions about this policy can be sent through <a href=\"https://presbyterianreformed.org\" rel=\"noopener\">presbyterianreformed.org</a>.</p>";
 
   // ---------- About ----------
   function renderAbout() {
@@ -992,6 +1297,9 @@
     }
     if (view === "search") return renderSearch(decodeURIComponent(p.slice(1).join("/"))).catch(fail);
     if (view === "about") return renderAbout();
+    if (view === "settings") return renderSettings();
+    if (view === "privacy") return renderPrivacy();
+    if (view === "memory") { memView = { member: null, practice: null, filter: "all" }; return renderMemory().then(function () { window.scrollTo(0, 0); }).catch(fail); }
     if (view === "home") return renderHome();
     renderNotFound();
   }

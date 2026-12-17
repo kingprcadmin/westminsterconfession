@@ -19,3 +19,13 @@ Each page has its own address (for example `/confession/ch21/` or `/psalter/23/`
 Psalter pages can show each psalm set to music, with the words under the notes, a verse range, playback and a Print button for bulletins. The music comes from the Integrated Psalter App (alpha.psalterapp.com) by Jonathan Levi, used with permission: `docs/music/` holds his psalm and tune files, and `docs/js/music.js` holds his lyric-fitting code together with the abcjs engraving library (MIT licence). The tunes offered for each psalm are his own recommendations, in `docs/music/recommendations.json`.
 
 `psalm-links.md` lists the metrical psalms linked to each head of doctrine, for review.
+
+## Settings, offline copy and Catechism Memory
+
+- `/settings/` sets text size and light or dark appearance, and saves the whole site for offline use
+  (the texts, every psalm and tune listed in `docs/music/files.json`, and the organ notes the player uses).
+  `build_pages.py` writes `files.json`. Fonts and organ notes are kept in the `wh-ext` cache across versions.
+- `/memory/` tracks each family member's progress in the Shorter or Larger Catechism
+  (not started, working, memorized). Progress stays in the browser's localStorage; the page can save and restore a backup file.
+- `/privacy/` is the privacy policy (the text lives in `PRIVACY_HTML` in `app.js`; `build_pages.py` copies it into the static page).
+- App icons: `docs/img/app-icon-1024.png` (App Store, no transparency) and `app-icon.svg` (source).

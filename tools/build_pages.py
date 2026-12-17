@@ -11,7 +11,7 @@ SITE = "https://confessionalpresbyterian.com"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 SUFFIX = " — The Westminster Standards"
 GENERATED_DIRS = ["confession", "larger-catechism", "shorter-catechism", "doc", "harmony",
-                  "psalter", "essay", "about", "search", "wcf", "lc", "sc"]
+                  "psalter", "essay", "about", "search", "settings", "memory", "privacy", "wcf", "lc", "sc"]
 
 
 def load(name):
@@ -176,6 +176,23 @@ page("/about/", "About",
      "About this site: the Westminster Standards with KJV proofs and the 1650 metrical Psalms, prepared to serve the Presbyterian Reformed Church and like-minded churches.",
      "<h1>About</h1><p>To find a congregation, visit presbyterianreformed.org.</p>")
 
+
+page("/memory/", "Catechism Memory",
+     "Learn the Shorter or Larger Catechism together as a family, one question at a time, and see who has each question memorized.",
+     "<h1>Catechism Memory</h1><p>Learn the Shorter or Larger Catechism together as a family.</p>")
+page("/settings/", "Settings", "Text size, light or dark appearance, and saving the whole site for use without a connection.",
+     "<h1>Settings</h1>", sitemap=False)
+_app = open(os.path.join(ROOT, "js", "app.js"), encoding="utf-8").read()
+_priv = re.search(r'var PRIVACY_HTML =\s*(.*?);\n', _app, re.S).group(1)
+_priv = "".join(json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"', _priv))
+page("/privacy/", "Privacy", "This site and app collect no personal information. Settings and Catechism Memory progress stay on your own device.",
+     "<h1>Privacy</h1>" + _priv)
+
+# The offline download needs the names of every psalm and tune file.
+_mus = os.path.join(ROOT, "music")
+with open(os.path.join(_mus, "files.json"), "w", encoding="utf-8") as f:
+    json.dump({"psalms": sorted(n[:-5] for n in os.listdir(os.path.join(_mus, "psalms")) if n.endswith(".json")),
+               "tunes": sorted(n[:-5] for n in os.listdir(os.path.join(_mus, "tunes")) if n.endswith(".json"))}, f, separators=(",", ":"))
 
 # ---------- Write ----------
 with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:

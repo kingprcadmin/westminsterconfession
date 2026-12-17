@@ -1,6 +1,9 @@
 // Keeps the site and all its texts on the device so it works without a connection.
-var V = "25";
+var V = "26";
 var CACHE = "wh-" + V;
+// Fonts and the organ notes for the psalm tunes come from other sites; they never change, so they are kept across versions.
+var EXT = "wh-ext";
+var EXT_HOSTS = ["https://fonts.googleapis.com", "https://fonts.gstatic.com", "https://paulrosen.github.io"];
 var DATA = ["wcf", "lc", "sc", "harmony", "psalter", "form-of-government", "directory-publick-worship",
   "directory-family-worship", "sum-of-saving-knowledge", "gebbie", "murray-minority-report"];
 var PRECACHE = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/img/prc-emblem.png", "/img/logo.svg",
@@ -11,11 +14,19 @@ self.addEventListener("install", function (e) {
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== EXT; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
+  if (req.method === "GET" && EXT_HOSTS.indexOf(url.origin) >= 0) {
+    e.respondWith(caches.open(EXT).then(function (c) {
+      return c.match(req.url).then(function (hit) {
+        return hit || fetch(req).then(function (res) { if (res.ok || res.type === "opaque") c.put(req.url, res.clone()); return res; });
+      });
+    }));
+    return;
+  }
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname === "/version.json") return;
   if (req.mode === "navigate") {
     // Pages: newest from the network, the saved copy when offline.
