@@ -40,13 +40,21 @@ func line(_ pts: [(Double, Double)], close: Bool = false) {
 // The outline of the west front: two towers, the gable between them, standing on one base line.
 let base = 806.0, towerTop = 300.0, eaves = 520.0, peak = 410.0
 let L0 = 236.0, L1 = 372.0, R0 = 652.0, R1 = 788.0
-line([(L0, base), (L0, towerTop), (L1, towerTop), (L1, eaves), (512, peak), (R0, eaves), (R0, towerTop), (R1, towerTop), (R1, base)], close: true)
+// One outline runs round the towers and gable and in round the door, so the door is open at the foot.
+// The building is filled a darker red; the door shows the background.
+let dl = 458.0, dr = 566.0
+let front = CGMutablePath()
+front.addLines(between: [(dl, base), (L0, base), (L0, towerTop), (L1, towerTop), (L1, eaves), (512, peak), (R0, eaves), (R0, towerTop),
+                         (R1, towerTop), (R1, base), (dr, base), (dr, 690), (512, 618), (dl, 690)].map { CGPoint(x: $0.0, y: $0.1) })
+front.closeSubpath()
+ctx.addPath(front)
+ctx.setFillColor(CGColor(srgbRed: 0x3d / 255, green: 0x12 / 255, blue: 0x12 / 255, alpha: 1))
+ctx.fillPath()
+ctx.addPath(front)
+ctx.strokePath()
 
 // Pinnacles at the corners of each tower
 for x in [L0, L1, R0, R1] { line([(x, towerTop), (x, towerTop - 74)]) }
-
-// The great west door: a pointed arch
-line([(458, base), (458, 690), (512, 618), (566, 690), (566, base)])
 
 
 let out = ctx.makeImage()!
