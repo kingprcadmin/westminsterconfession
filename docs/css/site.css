@@ -685,3 +685,11 @@ html[data-theme="dark"] mark.find { background: #5a4a1d; } html[data-theme="dark
 .pv-vgrid button.end { background: var(--accent); border-color: var(--accent); color: #fff; }
 html[data-theme="dark"] .pv-vgrid button.end { background: #7a2a25; }
 @media (min-width: 640px) { .pv-ctl { grid-template-columns: 1fr; } .pv-vgrid { grid-template-columns: repeat(10, 1fr); } }
+/* Verse picker folds away; the summary shows the chosen verses */
+.pv-verses > summary { list-style: none; cursor: pointer; margin: 0; padding: .15rem 0; }
+.pv-verses > summary::-webkit-details-marker { display: none; }
+.pv-verses > summary .pv-vhint::after { content: " ▾"; }
+.pv-verses[open] > summary { margin-bottom: .45rem; }
+.pv-verses[open] > summary .pv-vhint::after { content: ""; }
+.pv-vhint { color: var(--navy) !important; font-size: .78rem !important; }
+.mem-pick-who { margin: .6rem 0 0; }

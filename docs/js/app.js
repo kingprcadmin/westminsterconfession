@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "37"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "38"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -681,7 +681,7 @@
     recs.forEach(function (r) { if (!v.recNames[r[1]]) { v.recIds.push(r[1]); v.recNames[r[1]] = r[0]; } });
     return '<div class="psalm-version pv" data-v="' + i + '">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") +
       '<div class="pv-ctl">' +
-        '<div class="pv-verses"><div class="pv-vhead"><span>Verses</span><b class="pv-vlabel"></b><small class="pv-vhint">Tap where to begin</small></div><div class="pv-vgrid"></div></div>' +
+        '<details class="pv-verses"><summary class="pv-vhead"><span>Verses</span><b class="pv-vlabel">All</b><small class="pv-vhint">Change</small></summary><div class="pv-vgrid"></div></details>' +
         '<label class="pv-tune-l">Tune <select class="pv-tune" disabled><option value="">Choose a tune…</option></select></label>' +
         '<div class="pv-btns"><button type="button" class="pv-mine" hidden></button><button type="button" class="pv-reset">Reset</button></div>' +
       "</div>" +
@@ -696,7 +696,7 @@
         if (!host) return;
         musicJson("psalms/" + v.music).then(function (psalm) {
           var ctl = host.querySelector(".pv-ctl"), panel = host.querySelector(".music-panel");
-          var grid = ctl.querySelector(".pv-vgrid"), vlabel = ctl.querySelector(".pv-vlabel"), vhint = ctl.querySelector(".pv-vhint"), tuneSel = ctl.querySelector(".pv-tune");
+          var vbox = ctl.querySelector(".pv-verses"), grid = ctl.querySelector(".pv-vgrid"), vlabel = ctl.querySelector(".pv-vlabel"), vhint = ctl.querySelector(".pv-vhint"), tuneSel = ctl.querySelector(".pv-tune");
           var mineBtn = ctl.querySelector(".pv-mine"), last = psalm.stanzas.length - 1;
           var st = panel.state = { from: 0, to: last, tune: null };
           var touched = false;
@@ -735,7 +735,7 @@
             var whole = st.from === 0 && st.to === last;
             var a = label(psalm.stanzaFromNames[st.from]), z = label(psalm.stanzaToNames[st.to]);
             vlabel.textContent = whole ? "All" : a === z ? a : a + "–" + z;
-            vhint.textContent = picking === "end" ? "Tap where to end" : "Tap where to begin";
+            vhint.textContent = !vbox.open ? "Change" : picking === "end" ? "Tap where to end" : "Tap where to begin";
             var m = myTune(n, i), same = m && st.tune && m.tune === st.tune && m.from === st.from && m.to === st.to;
             mineBtn.hidden = !st.tune;
             mineBtn.classList.toggle("on", !!same);
@@ -751,18 +751,14 @@
           grid.addEventListener("click", function (e) {
             var b = e.target.closest("button[data-k]"); if (!b) return;
             var k = +b.getAttribute("data-k");
-            if (picking === "end" && k >= st.from) { st.to = k; picking = "begin"; }
+            if (picking === "end" && k >= st.from) { st.to = k; picking = "begin"; vbox.open = false; }
             else { st.from = k; st.to = Math.min(last, k + 5); picking = "end"; }
             touched = true; show();
           });
-          tuneSel.addEventListener("change", function () {
-            st.tune = tuneSel.value || null;
-            // A long psalm: start with six verses until a range is chosen.
-            if (st.tune && !touched && st.to - st.from > 5) st.to = st.from + 5;
-            show(true);
-          });
+          vbox.addEventListener("toggle", function () { if (!vbox.open) picking = "begin"; sync(); });
+          tuneSel.addEventListener("change", function () { st.tune = tuneSel.value || null; show(true); });
           ctl.querySelector(".pv-reset").addEventListener("click", function () {
-            st.from = 0; st.to = last; st.tune = null; touched = false; picking = "begin"; show();
+            st.from = 0; st.to = last; st.tune = null; touched = false; picking = "begin"; vbox.open = false; show();
           });
           mineBtn.addEventListener("click", function () {
             var m = myTune(n, i), same = m && m.tune === st.tune && m.from === st.from && m.to === st.to;
@@ -1429,7 +1425,7 @@
         memBar(c, qs.length) +
         '<p class="mem-counts"><span class="k2">' + c[2] + ' memorized</span><span class="k1">' + c[1] + ' working</span><span class="k0">' + c[0] + " not started</span></p>" +
         '<div class="mem-strip" title="Each square is one ' + (isPs() ? "psalm" : "question") + '">' + strip + "</div>" +
-        '<div class="mem-actions"><button type="button" class="btn mem-practise">Practise</button><button type="button" class="mem-open">See every ' + (isPs() ? "psalm" : "question") + '</button></div></div>';
+        '<div class="mem-actions"><button type="button" class="btn mem-practise">Practise</button></div></div>';
     }).join("");
     app.innerHTML = '<div class="memory">' + memHead(isPs() ? "Learning the Psalms together" : "Learning the Catechism together") +
       '<p class="lede">Add each member of the family, then practise one ' + (isPs() ? "psalm" : "question") + ' at a time. Mark each as <b class="k1">working</b> or <b class="k2">memorized</b> to see where everyone is.</p>' +
@@ -1446,7 +1442,6 @@
     app.querySelectorAll(".mem-card").forEach(function (card) {
       var id = card.getAttribute("data-id");
       card.querySelector(".mem-practise").addEventListener("click", function () { memView.member = id; memView.practice = { setup: true }; renderMemory().then(function () { window.scrollTo(0, 0); }); });
-      card.querySelector(".mem-open").addEventListener("click", function () { memView.member = id; memView.filter = "all"; renderMemory().then(function () { window.scrollTo(0, 0); }); });
       card.querySelector(".mem-edit").addEventListener("click", function () {
         var m = mem.members.filter(function (x) { return x.id === id; })[0];
         var top = card.querySelector(".mem-card-top");
@@ -1504,12 +1499,13 @@
     if (p.setup) {
       // Where to start: every question (or psalm) as a square, coloured by how far along it is.
       var noun = isPs() ? "psalm" : "question";
-      app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← ' + memberName() + "</button>" +
+      app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← The whole family</button>' +
+        '<p class="eyebrow mem-pick-who">' + memberName() + "</p>" +
         '<h1 class="mem-pick-h">Where would you like to start?</h1>' +
         '<p class="mem-legend"><span><i class="s2"></i>Memorized</span><span><i class="s1"></i>Working on it</span><span><i class="s0"></i>Not started</span></p>' +
         '<div class="mem-pick">' + qs.map(function (q) { return '<button type="button" class="s' + memStatus(id, q.n) + '" data-start="' + q.n + '" aria-label="' + (isPs() ? "Psalm " : "Question ") + q.n + '">' + q.n + "</button>"; }).join("") + "</div>" +
         '<p class="mem-pick-note">Practice goes on from the ' + noun + " you choose, one at a time.</p></div>";
-      app.querySelector(".mem-back").addEventListener("click", function () { memView.practice = null; renderMemory(); });
+      app.querySelector(".mem-back").addEventListener("click", function () { memView.practice = null; memView.member = null; renderMemory().then(function () { window.scrollTo(0, 0); }); });
       app.querySelectorAll("[data-start]").forEach(function (b) {
         b.addEventListener("click", function () {
           var start = +b.getAttribute("data-start");
@@ -1524,10 +1520,10 @@
       app.innerHTML = '<div class="memory">' + memHead("Well done, " + memberName()) +
         '<div class="mem-done"><p>' + p.list.length + " " + (isPs() ? "psalm" : "question") + (p.list.length === 1 ? "" : "s") + " practised.</p>" +
         '<p class="mem-counts"><span class="k2">' + p.marks[2] + ' memorized</span><span class="k1">' + p.marks[1] + " still working</span></p>" +
-        '<p><button type="button" class="btn mem-again">Practise more</button> <button type="button" class="mem-back2">See ' + memberName() + "’s progress</button></p></div></div>";
+        '<p><button type="button" class="btn mem-again">Practise more</button> <button type="button" class="mem-back2">The whole family</button></p></div></div>';
       bindCat();
       app.querySelector(".mem-again").addEventListener("click", function () { memView.practice = { setup: true }; renderMemory(); });
-      app.querySelector(".mem-back2").addEventListener("click", function () { memView.practice = null; renderMemory(); });
+      app.querySelector(".mem-back2").addEventListener("click", function () { memView.practice = null; memView.member = null; renderMemory(); });
       return;
     }
     var q = qs.filter(function (x) { return x.n === p.list[p.i]; })[0], s = memStatus(id, q.n);
