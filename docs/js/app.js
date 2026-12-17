@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "24"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "25"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -748,7 +748,7 @@
       var vis = null;
       var notes = Math.max.apply(null, tune.systems.map(function (sy) { return (String(sy.s).replace(/![^!]*!/g, "").match(/[A-Ga-g]/g) || []).length; }));
       var opts = narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
-        : { staffWidth: Math.min(1400, Math.max(820, notes * 60)) };
+        : { staffWidth: Math.min(1400, Math.max(820, notes * 60, wide ? 0 : box.clientWidth - 40)) };
       opts.visualObjOut = function (o) { vis = o; };
       var svg = PM.renderAbc(abc, opts);
       var w = +svg.getAttribute("width"), h = +svg.getAttribute("height");
