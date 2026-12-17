@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "41"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "42"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -1001,9 +1001,18 @@
         var step = function (d) { panel.block = (panel.block || 0) + d; layoutFit(panel); };
         panel.querySelector(".m-prev").addEventListener("click", function () { step(-1); });
         panel.querySelector(".m-next").addEventListener("click", function () { step(1); });
-        // In full screen, tap the right of the music for the next line, the left for the one before.
-        panel.querySelector(".score").addEventListener("click", function (e) {
-          if (!document.body.classList.contains("music-full") || !panel.bands || panel.bands.length < 2) return;
+        // In full screen a long tune comes in halves: swipe, or tap the right or left of the music.
+        var sc = panel.querySelector(".score"), sx = null, swiped = false;
+        var paged = function () { return document.body.classList.contains("music-full") && panel.classList.contains("blocks"); };
+        sc.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; swiped = false; }, { passive: true });
+        sc.addEventListener("touchend", function (e) {
+          if (sx === null || !paged()) return;
+          var dx = e.changedTouches[0].clientX - sx; sx = null;
+          if (Math.abs(dx) > 40) { swiped = true; step(dx < 0 ? 1 : -1); }
+        });
+        sc.addEventListener("click", function (e) {
+          if (swiped) { swiped = false; return; }
+          if (!paged()) return;
           var r = this.getBoundingClientRect();
           step(e.clientX > r.left + r.width / 2 ? 1 : -1);
         });
@@ -1013,8 +1022,9 @@
       panel.querySelector(".m-full").addEventListener("click", function () { enterFull(panel); });
       panel.querySelector(".m-exit").addEventListener("click", function () { exitFull(); });
       panel.querySelector(".m-play").addEventListener("click", function (e) { togglePlay(panel, e.target); });
-      panel.querySelector(".m-name").textContent = "Psalm " + n + " · " + (v.recNames[st.tune] || tuneLabel(infos[st.tune].name));
-      panel.querySelector(".m-tune").addEventListener("change", function () { panel.querySelector(".m-name").textContent = "Psalm " + n + " · " + (v.recNames[st.tune] || tuneLabel(infos[st.tune].name)); });
+      var nameIt = function () { panel.querySelector(".m-name").innerHTML = "<b>Psalm " + n + "</b> <span>" + esc(v.recNames[st.tune] || tuneLabel(infos[st.tune].name)) + "</span>"; };
+      nameIt();
+      panel.querySelector(".m-tune").addEventListener("change", nameIt);
       redraw().then(function () { if (!wasOpen && !quiet) toHost(); });
     }).catch(function () {
       panel.innerHTML = '<p class="music-loading">The music could not be loaded. Check your connection and try again.</p>';
@@ -1053,9 +1063,10 @@
       var out;
       if (fit) {
         // In the app each line of music holds one block: two lines of the psalm, half of a common-metre tune.
-        var ph = phraseBreaks(tune, 99);
-        if (!ph.length) ph = phraseBreaks(tune);
-        out = draw({ staffWidth: 600, abcjsRender: { lineBreaks: [ph.filter(function (b, i) { return i % 2 === 1; })] } });
+        // The tune's own lines: two for a common-metre tune, four for a double one.
+        var ph = systemBreaks(tune);
+        if (!ph.length) ph = phraseBreaks(tune, 99).filter(function (b, i) { return i % 2 === 1; });
+        out = draw({ staffWidth: 600, abcjsRender: { lineBreaks: [ph] } });
         box.classList.add("fit");
       } else {
         out = draw(narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
@@ -1091,11 +1102,13 @@
     svg.setAttribute("viewBox", "0 0 " + S.w + " " + S.h);
     svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, 1.15)) + "px";
     if (!panel.bands) panel.bands = scoreBands(svg, S);
-    var n = panel.bands.length, nav = panel.querySelector(".m-blocks");
+    // Full screen shows two lines at a time: a common-metre tune whole, a double tune in two halves.
+    var bands = panel.bands, n = Math.ceil(bands.length / 2), nav = panel.querySelector(".m-blocks");
     panel.classList.toggle("blocks", full && n > 1);
-    if (full && n > 1) {
-      var k = panel.block = Math.max(0, Math.min(panel.block || 0, n - 1)), b = panel.bands[k], bh = b[1] - b[0];
-      svg.setAttribute("viewBox", "0 " + b[0] + " " + S.w + " " + bh);
+    if (full) {
+      var k = panel.block = Math.max(0, Math.min(panel.block || 0, n - 1));
+      var top = bands.length ? bands[2 * k][0] : 0, bot = bands.length ? bands[Math.min(2 * k + 1, bands.length - 1)][1] : S.h, bh = bot - top;
+      svg.setAttribute("viewBox", "0 " + top + " " + S.w + " " + bh);
       svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, room.h / bh)) + "px";
       if (nav) {
         nav.querySelector(".m-bn").textContent = (k + 1) + " of " + n;
@@ -1117,6 +1130,17 @@
     // Not in full screen, the app's floating tab bar covers the bottom of the page.
     var h = window.innerHeight - above - (full ? 14 : Math.max(inset, 34) + 116);
     return { w: Math.max(200, box.clientWidth - 4), h: Math.max(220, h) };
+  }
+  // The last bar of each of the tune's own lines, except the final one.
+  function systemBreaks(tune) {
+    var out = [], m = -1;
+    tune.systems.forEach(function (sy, i) {
+      var s = String(sy.s).replace(/![^!]*!|"[^"]*"/g, ""), re = /\|\]|\|\||\[\||\|:|:\||::|\|/g, last = 0, x;
+      while ((x = re.exec(s))) { if (/[A-Ga-gz]/.test(s.slice(last, x.index))) m++; last = re.lastIndex; }
+      if (/[A-Ga-gz]/.test(s.slice(last))) m++;
+      if (i < tune.systems.length - 1) out.push(m);
+    });
+    return out;
   }
   // On phones each line of music holds one line of the psalm: break after every phrase mark (||),
   // and split any line that would still be long.
@@ -1157,7 +1181,7 @@
         (ev.elements || []).forEach(function (g) { g.forEach(function (x) { if (x.tagName !== "text") { x.classList.add("playing"); lit.push(x); } }); });
         if (panel.bands && panel.classList.contains("blocks") && lit[0]) {
           var m = /abcjs-l(\d+)/.exec(lit[0].getAttribute("class") || "");
-          if (m && +m[1] !== panel.block) { panel.block = +m[1]; layoutFit(panel); }
+          if (m && Math.floor(+m[1] / 2) !== panel.block) { panel.block = Math.floor(+m[1] / 2); layoutFit(panel); }
         }
       }
     });

@@ -717,3 +717,15 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 .pv-tfind { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: .45rem .8rem; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink); margin-bottom: .45rem; }
 .pv-tother .pv-tgrid { max-height: 18rem; overflow-y: auto; }
 @media (min-width: 640px) { .pv-tgrid { grid-template-columns: repeat(4, 1fr); } }
+/* Full screen in the app: name, tune and Play on the left, Exit and the halves on the right, the music between */
+.in-app body.music-full .full-host { padding-bottom: 0; overflow: hidden; }
+.in-app body.music-full .full-host .music-panel { display: grid; grid-template-columns: 8.5rem 1fr 6rem; grid-template-rows: auto 1fr; column-gap: .8rem; height: 100vh; height: 100dvh; box-sizing: border-box; padding-top: .5rem; padding-bottom: .5rem; }
+.in-app body.music-full .full-host .music-tools, .in-app body.music-full .full-host .music-btns { display: contents; }
+.in-app body.music-full .full-host .m-name { grid-column: 1; grid-row: 1; white-space: normal; font-size: 1rem; line-height: 1.25; }
+.in-app body.music-full .full-host .m-name b { display: block; font-size: 1.25rem; }
+.in-app body.music-full .full-host .m-name span { display: block; color: var(--ink-2); font-family: var(--sans); font-size: .85rem; margin-top: .15rem; }
+.in-app body.music-full .full-host .m-play { grid-column: 1; grid-row: 2; align-self: start; margin-top: .8rem; min-width: 0; width: 100%; padding: .7rem .4rem; }
+.in-app body.music-full .full-host .m-exit { grid-column: 3; grid-row: 1; min-width: 0; width: 100%; padding: .5rem .3rem; font-size: .8rem; line-height: 1.2; white-space: normal; }
+.in-app body.music-full .full-host .music-panel.blocks .m-blocks { grid-column: 3; grid-row: 2; align-self: center; flex-direction: column; gap: .5rem; }
+.in-app body.music-full .full-host .m-blocks button { width: 3.2rem; height: 3.2rem; font-size: 1.6rem; }
+.in-app body.music-full .full-host .score { grid-column: 2; grid-row: 1 / span 2; padding-top: 0; display: flex; align-items: center; justify-content: center; min-width: 0; touch-action: pan-y; }
