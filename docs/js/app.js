@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "28"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "30"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -538,6 +538,7 @@
 
   // ---------- Psalter ----------
   function renderPsalter(n) {
+    if (IN_APP && !n) n = 23;
     setTitle(n ? "Psalm " + n : "The Psalter");
     var chosen = !!n;
     return Promise.all([load("psalter"), harmonyIndex(), musicJson("recommendations").catch(function () { return {}; })]).then(function (res) {
@@ -570,7 +571,7 @@
   }
 
   // ---------- Psalm music (Integrated Psalter App, by Jonathan Levi) ----------
-  var MUSIC_CREDIT = 'Music from the <a href="https://alpha.psalterapp.com/" rel="noopener">Integrated Psalter App</a> by Jonathan Levi, used with permission.';
+  var MUSIC_CREDIT = 'Psalm and Tune Integration from the <a href="https://alpha.psalterapp.com/" rel="noopener">Integrated Psalter App</a> by Jonathan Levi. Used with Permission.';
   var musicLib = null, musicFiles = {}, player = null, keepMusic = false;
   // In the app, redraw an open tune to fit when the phone turns.
   var fitTimer = null;
@@ -578,8 +579,7 @@
     if (!IN_APP) return;
     clearTimeout(fitTimer);
     fitTimer = setTimeout(function () {
-      if (player) return;
-      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { if (p.redraw) p.redraw(); });
+      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { layoutFit(p); });
     }, 250);
   });
   function musicEngine() {
@@ -661,7 +661,7 @@
     document.body.classList.add("music-full");
     host.scrollTop = 0;
     var root = document.documentElement;
-    if (IN_APP) { native({ type: "fullscreen", on: true }); setTimeout(function () { if (panel.redraw) panel.redraw(); }, 450); return; }
+    if (IN_APP) { panel.block = 0; native({ type: "fullscreen", on: true }); setTimeout(function () { layoutFit(panel); }, 450); return; }
     // Real full screen and a landscape lock where the browser allows it (Android, iPad, desktop).
     // iPhone Safari allows neither, so CSS turns the music sideways while the phone is upright.
     var fs = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -689,7 +689,7 @@
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
     setTimeout(function () {
-      if (panel.redraw) panel.redraw();
+      if (IN_APP) layoutFit(panel); else if (panel.redraw) panel.redraw();
       var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
       window.scrollTo(0, top);
     }, 120);
@@ -753,6 +753,7 @@
           '<label class="m-tune-l">Tune <select class="m-tune"><optgroup label="Recommended">' + v.recIds.map(function (k) { return opt(k, v.recNames[k]); }).join("") + "</optgroup>" +
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
           '<label class="m-verses-l">Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
+          (IN_APP ? '<span class="m-blocks"><button type="button" class="m-prev" aria-label="Previous line">‹</button><span class="m-bn"></span><button type="button" class="m-next" aria-label="Next line">›</button></span>' : "") +
           '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-full">Full screen</button><button type="button" class="m-exit">Exit full screen</button></span>' +
         "</div>" +
         '<div class="score" role="img" aria-label="Music for Psalm ' + n + '"><p class="music-loading">Loading the music…</p></div>' +
@@ -795,6 +796,17 @@
         if (window.scrollY > top) window.scrollTo(0, top);
       });
       panel.querySelector(".m-print").addEventListener("click", function () { printMusic(panel); });
+      if (IN_APP) {
+        var step = function (d) { panel.block = (panel.block || 0) + d; layoutFit(panel); };
+        panel.querySelector(".m-prev").addEventListener("click", function () { step(-1); });
+        panel.querySelector(".m-next").addEventListener("click", function () { step(1); });
+        // In full screen, tap the right of the music for the next line, the left for the one before.
+        panel.querySelector(".score").addEventListener("click", function (e) {
+          if (!document.body.classList.contains("music-full") || !panel.bands || panel.bands.length < 2) return;
+          var r = this.getBoundingClientRect();
+          step(e.clientX > r.left + r.width / 2 ? 1 : -1);
+        });
+      }
       var psSel = panel.querySelector(".m-psalm");
       if (psSel) psSel.addEventListener("change", function () { stopMusic(); keepMusic = true; navigate("/psalter/" + psSel.value); });
       panel.querySelector(".m-full").addEventListener("click", function () { enterFull(panel); });
@@ -839,25 +851,10 @@
       };
       var out;
       if (fit) {
-        // Try one, two or all phrases to a line, and keep whichever shows the whole tune largest
-        // in the space left on screen. If even the best is too small to read, fill the width and scroll.
-        var room = fitRoom(panel, box), phr = phraseBreaks(tune);
-        var cands = [
-          { staffWidth: 450, abcjsRender: { lineBreaks: [phr] } },
-          { staffWidth: 600, abcjsRender: { lineBreaks: [phr.filter(function (b, i) { return i % 2 === 1; })] } },
-          { staffWidth: 760, abcjsRender: { lineBreaks: [phr.filter(function (b, i) { return i % 2 === 1; })] } },
-          { staffWidth: Math.min(1400, Math.max(820, notes * 60)) }
-        ];
-        var best = null, wideBest = null;
-        cands.forEach(function (o) {
-          var r = draw(o);
-          r.scale = Math.min(room.w / r.w, room.h / r.h, 1.15);
-          r.wscale = Math.min(room.w / r.w, 1.15);
-          if (!best || r.scale > best.scale) best = r;
-          if (o.staffWidth === (room.w > room.h ? 760 : 450)) wideBest = r;
-        });
-        out = best.scale >= 0.3 ? best : wideBest;
-        out.svg.style.width = Math.floor(out.w * (out === best ? best.scale : out.wscale)) + "px";
+        // In the app each line of music holds one block: two lines of the psalm, half of a common-metre tune.
+        var ph = phraseBreaks(tune, 99);
+        if (!ph.length) ph = phraseBreaks(tune);
+        out = draw({ staffWidth: 600, abcjsRender: { lineBreaks: [ph.filter(function (b, i) { return i % 2 === 1; })] } });
         box.classList.add("fit");
       } else {
         out = draw(narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
@@ -865,7 +862,46 @@
       }
       box.innerHTML = ""; box.appendChild(out.svg);
       panel.visual = out.vis;
+      if (fit) { panel.svgSize = { w: out.w, h: out.h }; panel.bands = null; panel.block = 0; layoutFit(panel); }
+      else panel.svgSize = null;
     }).catch(function () { box.innerHTML = '<p class="music-loading">This tune could not be loaded.</p>'; });
+  }
+  // The vertical extent of each line of music, in the score's own units.
+  function scoreBands(svg, S) {
+    var sr = svg.getBoundingClientRect(), k = S.h / (sr.height || 1), lines = [];
+    for (var i = 0; i < 40; i++) {
+      var c = ".abcjs-l" + i, els = svg.querySelectorAll(c + ".abcjs-staff, " + c + ".abcjs-note, " + c + ".abcjs-lyric, " + c + ".abcjs-stem, " + c + ".abcjs-ledger");
+      if (!els.length) break;
+      var top = Infinity, bot = -Infinity;
+      els.forEach(function (el) { var r = el.getBoundingClientRect(); if (!r.height && !r.width) return; top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); });
+      if (top < bot) lines.push([(top - sr.top) * k, (bot - sr.top) * k]);
+    }
+    return lines.map(function (l, i) {
+      var a = i ? (lines[i - 1][1] + l[0]) / 2 : Math.max(0, l[0] - 8);
+      var b = i < lines.length - 1 ? (l[1] + lines[i + 1][0]) / 2 : Math.min(S.h, l[1] + 8);
+      return [a, b];
+    });
+  }
+  // Size the score: the whole tune across the width, or in full screen one line at a time, as large as fits.
+  function layoutFit(panel) {
+    var box = panel.querySelector(".score"), svg = box && box.querySelector("svg"), S = panel.svgSize;
+    if (!svg || !S) return;
+    var full = document.body.classList.contains("music-full"), room = fitRoom(panel, box);
+    svg.setAttribute("viewBox", "0 0 " + S.w + " " + S.h);
+    svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, 1.15)) + "px";
+    if (!panel.bands) panel.bands = scoreBands(svg, S);
+    var n = panel.bands.length, nav = panel.querySelector(".m-blocks");
+    panel.classList.toggle("blocks", full && n > 1);
+    if (full && n > 1) {
+      var k = panel.block = Math.max(0, Math.min(panel.block || 0, n - 1)), b = panel.bands[k], bh = b[1] - b[0];
+      svg.setAttribute("viewBox", "0 " + b[0] + " " + S.w + " " + bh);
+      svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, room.h / bh)) + "px";
+      if (nav) {
+        nav.querySelector(".m-bn").textContent = (k + 1) + " of " + n;
+        nav.querySelector(".m-prev").disabled = k === 0;
+        nav.querySelector(".m-next").disabled = k === n - 1;
+      }
+    }
   }
   // The space the score may fill without scrolling: the screen below the controls,
   // less the app's tab bar when not in full screen.
@@ -918,6 +954,10 @@
         lit.forEach(function (x) { x.classList.remove("playing"); }); lit = [];
         if (!ev) { stopMusic(); return; }
         (ev.elements || []).forEach(function (g) { g.forEach(function (x) { if (x.tagName !== "text") { x.classList.add("playing"); lit.push(x); } }); });
+        if (panel.bands && panel.classList.contains("blocks") && lit[0]) {
+          var m = /abcjs-l(\d+)/.exec(lit[0].getAttribute("class") || "");
+          if (m && +m[1] !== panel.block) { panel.block = +m[1]; layoutFit(panel); }
+        }
       }
     });
     var synth = new ABCJS.synth.CreateSynth();
@@ -953,7 +993,7 @@
   window.addEventListener("resize", function () {
     clearTimeout(musicResize);
     musicResize = setTimeout(function () {
-      if (document.body.classList.contains("printing-music")) return;
+      if (IN_APP || document.body.classList.contains("printing-music")) return;
       app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) {
         var box = p.querySelector(".score");
         if (p.redraw && box && (box.clientWidth < 560) !== !!p.narrow) p.redraw();

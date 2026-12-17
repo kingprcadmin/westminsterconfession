@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="#5b1f1f"/>
-  <rect x="92" y="92" width="840" height="840" fill="none" stroke="#d4b26a" stroke-width="10"/>
-  <rect x="118" y="118" width="788" height="788" fill="none" stroke="#d4b26a" stroke-width="3"/>
-  <text x="512" y="600" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="245" font-weight="700" fill="#f3e6c6" letter-spacing="6">WCF</text>
-</svg>

@@ -28,7 +28,7 @@ Psalter pages can show each psalm set to music, with the words under the notes, 
 - `/memory/` tracks each family member's progress in the Shorter or Larger Catechism
   (not started, working, memorized). Progress stays in the browser's localStorage; the page can save and restore a backup file.
 - `/privacy/` is the privacy policy (the text lives in `PRIVACY_HTML` in `app.js`; `build_pages.py` copies it into the static page).
-- App icons: `docs/img/app-icon-1024.png` (App Store, no transparency) and `app-icon.svg` (source).
+- App icons: the gold PRC church emblem on oxblood, drawn by `swift tools/make_app_icon.swift docs/img/prc-emblem.png OUT.png SIZE FRACTION` (1024 at 0.64 for `app-icon-1024.png` and the iPhone app; 512, 192 and 180 for the web icons; 0.5 for the maskable icon).
 
 ## iPhone app (ios/)
 
