@@ -115,7 +115,10 @@ h3 { font-weight: 600; font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
 .q { font-weight: 600; margin: 0 0 .25rem; }
 .q .qn { font-family: var(--sans); font-size: .72rem; color: var(--accent); margin-right: .35rem; }
 .a { margin: 0; }
-.canon { columns: 2; column-gap: 1.5rem; margin: .4rem 0 .6rem; padding-left: 1.1rem; font-size: 1rem; }
+.canon { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin: .5rem 0 .8rem; font-size: 1rem; }
+.canon ul { list-style: none; margin: 0; padding: 0; line-height: 1.45; }
+.canon-h { font-family: var(--sans); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: .5rem 0 .15rem; }
+.canon-h:first-child { margin-top: 0; }
 
 sup.fn { font-family: var(--sans); font-size: .62rem; line-height: 0; }
 sup.fn button { border: 0; background: none; padding: 0 .1rem; color: var(--accent-2); cursor: pointer; font-weight: 600; }
@@ -243,7 +246,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   .doc-toc { position: static; max-height: none; }
   .psalm-grid { grid-template-columns: repeat(10, 1fr); }
   h1 { font-size: 1.9rem; }
-  .canon { columns: 1; }
+  .canon { gap: .8rem; font-size: .92rem; }
 }
 @media print {
   .masthead, .toolbar, .toc, .doc-toc, .psalm-index, .site-footer { display: none; }
@@ -579,7 +582,7 @@ html[data-theme="dark"] .std-harmony { background: #5a1f1c; }
 /* ---------- Psalter inside the app: only the controls and the music ---------- */
 .in-app .psalter-head, .in-app .psalm-h, .in-app .psalm-uses, .in-app .psalm-meta, .in-app .m-print { display: none; }
 .in-app main:has(.psalter-layout) { padding-top: .6rem; }
-.in-app .psalter-layout:has(.music-on) .psalm-index, .in-app .psalm-page:has(.music-on) .psalm-nav { display: none; }
+.in-app .psalm-page:has(.music-on) .psalm-nav { display: none; }
 .in-app .psalm-page { padding-top: .9rem; }
 .in-app .psalm-page:has(.music-on) { padding: .3rem .5rem .6rem; border: 0; background: none; box-shadow: none; }
 .in-app .music-on .music-panel { margin: 0; border-top-width: 1px; }
@@ -627,3 +630,48 @@ html[data-theme="dark"] .std-harmony { background: #5a1f1c; }
 .m-blocks button:disabled { opacity: .35; }
 .m-bn { min-width: 3.4rem; text-align: center; }
 .in-app body.music-full .full-host .score.fit { overflow: hidden; }
+
+/* ---------- App psalm page: verses and tune above the words ---------- */
+.stanza[hidden] { display: none !important; }
+.pv-ctl { display: grid; grid-template-columns: 1fr; gap: .55rem; font-family: var(--sans); font-size: .85rem; color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--rule); border-radius: 10px; padding: .7rem .8rem; margin: 0 0 1.1rem; }
+.pv-ctl label { display: flex; align-items: center; gap: .5rem; }
+.pv-ctl select { font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--rule-2); border-radius: 6px; padding: .3rem .4rem; }
+.pv-ctl .pv-tune { flex: 1; min-width: 0; }
+.pv-btns { display: flex; gap: .5rem; }
+.pv-btns button { flex: 1; font: inherit; border-radius: 999px; padding: .5rem .8rem; cursor: pointer; border: 1px solid var(--rule-2); background: var(--card); color: var(--ink-2); white-space: nowrap; }
+.pv-mine { color: var(--accent) !important; }
+.pv-mine.on { background: var(--accent-soft) !important; border-color: #d4b26a !important; }
+@media (min-width: 640px) { .pv-ctl { grid-template-columns: auto 1fr auto; align-items: center; } }
+/* The tune's own controls are replaced by the ones above; keep Play and Full screen */
+.in-app .pv .m-row, .in-app .pv .m-psalm-l, .in-app .pv .m-tune-l, .in-app .pv .m-verses-l { display: none; }
+.in-app .pv .music-panel { border-top-width: 1px; padding-top: .6rem; }
+.in-app .pv.music-on .pv-ctl { margin-bottom: .6rem; }
+
+/* ---------- Practice: choose where to start ---------- */
+.mem-pick-h { font-size: 1.6rem; margin: .4rem 0 .5rem; }
+.mem-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-family: var(--sans); font-size: .8rem; color: var(--ink-2); margin: 0 0 .9rem; }
+.mem-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.mem-legend i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--rule-2); }
+.mem-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr)); gap: .4rem; }
+.mem-pick button { font-family: var(--sans); font-size: .95rem; height: 2.7rem; border-radius: 8px; border: 1px solid var(--rule-2); cursor: pointer; padding: 0; }
+.mem-legend i.s0, .mem-pick button.s0 { background: #fff; color: var(--ink); }
+.mem-legend i.s1, .mem-pick button.s1 { background: #efc94c; border-color: #d4ab2a; color: #3d2f05; }
+.mem-legend i.s2, .mem-pick button.s2 { background: #2f6b45; border-color: #2f6b45; color: #fff; }
+html[data-theme="dark"] .mem-legend i.s0, html[data-theme="dark"] .mem-pick button.s0 { background: #2a2622; color: var(--ink); }
+.mem-pick-note { font-family: var(--sans); font-size: .8rem; color: var(--ink-3); margin-top: 1rem; }
+/* The card's top edge shows where this question stands */
+.mem-flash.s0 { border-top-color: var(--rule-2); }
+.mem-flash.s1 { border-top: 4px solid #efc94c; }
+.mem-flash.s2 { border-top: 4px solid #2f6b45; }
+.mem-flash .mem-qn { margin-top: 0; }
+.mem-marks button.k1 { background: #efc94c; color: #3d2f05; border-color: #d4ab2a; }
+
+/* ---------- Standards in the app ---------- */
+.doc-find { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: .4rem; background: var(--paper); padding: .5rem 0; margin: 0 0 .8rem; border-bottom: 1px solid var(--rule); font-family: var(--sans); }
+.doc-find input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: .5rem .9rem; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink); }
+.df-count { font-size: .75rem; color: var(--ink-3); white-space: nowrap; }
+.doc-find button { font: inherit; font-size: 1.2rem; line-height: 1; width: 2.3rem; height: 2.3rem; border: 1px solid var(--rule-2); background: var(--card); color: var(--accent); border-radius: 8px; }
+mark.find { background: #f3e2a6; color: inherit; border-radius: 2px; }
+mark.find.cur { background: #efc94c; box-shadow: 0 0 0 2px #d4ab2a; }
+html[data-theme="dark"] mark.find { background: #5a4a1d; } html[data-theme="dark"] mark.find.cur { background: #8a6d1c; }
+.in-app .doc-jump { flex: 1; min-width: 0; }
