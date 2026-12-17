@@ -75,6 +75,9 @@ h3 { font-weight: 600; font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
 .search { margin-left: auto; position: relative; }
 .search input { font: inherit; border: 1px solid var(--rule-2); background: var(--card); border-radius: 999px; padding: .45rem .9rem .45rem 2rem; width: 16rem; color: var(--ink); }
 .search::before { content: "⌕"; position: absolute; left: .75rem; top: 50%; transform: translateY(-52%); color: var(--ink-3); font-size: 1.05rem; }
+.tool { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.tool-label { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.harmony.no-toc { grid-template-columns: minmax(0, 1fr); }
 .mode-note { width: 100%; color: var(--ink-3); margin: 0; font-size: .8rem; }
 
 /* Harmony layout */

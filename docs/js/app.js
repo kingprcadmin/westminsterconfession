@@ -1,16 +1,16 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "7"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "8"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
     wcf:  { file: "wcf",  short: "Confession", title: "The Westminster Confession of Faith", abbr: "WCF" },
     lc:   { file: "lc",   short: "Larger Catechism", title: "The Larger Catechism", abbr: "LC" },
     sc:   { file: "sc",   short: "Shorter Catechism", title: "The Shorter Catechism", abbr: "SC" },
-    fpcg: { file: "form-of-government", short: "Form of Government", title: "The Form of Presbyterial Church-Government", abbr: "FPCG" },
+    fpcg: { file: "form-of-government", short: "Form of Government", title: "The Form of Presbyterial Church Government", abbr: "FPCG" },
     dpw:  { file: "directory-publick-worship", short: "Directory for Publick Worship", title: "The Directory for the Publick Worship of God", abbr: "DPW" },
-    dfw:  { file: "directory-family-worship", short: "Directory for Family-Worship", title: "The Directory for Family-Worship", abbr: "DFW" },
+    dfw:  { file: "directory-family-worship", short: "Directory for Family Worship", title: "The Directory for Family Worship", abbr: "DFW" },
     ssk:  { file: "sum-of-saving-knowledge", short: "Sum of Saving Knowledge", title: "The Sum of Saving Knowledge", abbr: "SSK" }
   };
   var OTHER = ["fpcg", "dpw", "dfw", "ssk"];
@@ -22,7 +22,7 @@
   var MODES = [
     { id: "wcf", label: "Confession", note: "The Confession of Faith alone, chapter by chapter." },
     { id: "cat", label: "Confession & Catechisms", note: "The Confession beside the Larger and Shorter Catechisms." },
-    { id: "all", label: "All the Standards", note: "Adds the Form of Presbyterial Church-Government, both Directories, and the Sum of Saving Knowledge beneath each head of doctrine." }
+    { id: "all", label: "All the Standards", note: "Adds the Form of Presbyterial Church Government, both Directories, and the Sum of Saving Knowledge beneath each head of doctrine." }
   ];
   var PROOF_MODES = [
     { id: "off", label: "Hidden" },
@@ -38,7 +38,8 @@
   var state = {
     mode: store.get("mode", "cat"),
     proofs: store.get("proofs", "refs"),
-    psalms: store.get("psalms", true)
+    psalms: store.get("psalms", true),
+    chapters: store.get("chapters", true)
   };
 
   var cache = {};
@@ -345,15 +346,16 @@
       }).join("");
 
       app.innerHTML =
-        '<div class="page-head wide"><p class="eyebrow">A Harmony</p><h1>The Westminster Standards</h1><p class="lede">The Confession, Catechisms, Form of Government, Directories, and Sum of Saving Knowledge arranged by head of doctrine, with Scripture proofs and the metrical psalms of 1650.</p></div>' +
+        '<div class="page-head wide"><p class="eyebrow">A Harmony</p><h1>The Westminster Standards</h1><p class="lede">Arranged by head of doctrine, with Scripture proofs and the metrical Psalms.</p></div>' +
         '<div class="toolbar" role="region" aria-label="Harmony options">' +
-          '<div class="seg" role="group" aria-label="Documents shown">' + modeBtns + "</div>" +
-          '<div class="seg" role="group" aria-label="Proof texts">' + proofBtns + "</div>" +
-          '<label class="check"><input type="checkbox" id="opt-psalms"' + (state.psalms ? " checked" : "") + "> Psalms</label>" +
+          tool("Documents", '<div class="seg" role="group" aria-label="Documents shown">' + modeBtns + "</div>") +
+          tool("Proof Texts", '<div class="seg" role="group" aria-label="Proof texts">' + proofBtns + "</div>") +
+          tool("Psalms", onOff("psalms")) +
+          tool("Chapters", onOff("chapters")) +
           '<form class="search" role="search" id="search-form"><input type="search" name="q" placeholder="Search the Standards" aria-label="Search the Standards"></form>' +
           '<p class="mode-note">' + esc(modeNote) + "</p>" +
         "</div>" +
-        '<div class="harmony">' + toc + '<div class="harmony-body">' + body + "</div></div>";
+        '<div class="harmony' + (state.chapters ? "" : " no-toc") + '">' + (state.chapters ? toc : "") + '<div class="harmony-body">' + body + "</div></div>";
 
       bindToolbar();
       observeToc();
@@ -362,6 +364,12 @@
     });
   }
 
+  function tool(label, html) { return '<div class="tool">' + html + '<span class="tool-label">' + label + "</span></div>"; }
+  function onOff(key) {
+    return '<div class="seg" role="group" aria-label="' + key + '">' +
+      '<button type="button" data-onoff="' + key + '" data-val="1" aria-pressed="' + !!state[key] + '">On</button>' +
+      '<button type="button" data-onoff="' + key + '" data-val="0" aria-pressed="' + !state[key] + '">Off</button></div>';
+  }
   function bindToolbar() {
     app.querySelectorAll("[data-mode]").forEach(function (b) {
       b.addEventListener("click", function () { changeOption("mode", b.getAttribute("data-mode")); });
@@ -369,8 +377,9 @@
     app.querySelectorAll("[data-proofs]").forEach(function (b) {
       b.addEventListener("click", function () { changeOption("proofs", b.getAttribute("data-proofs")); });
     });
-    var ps = document.getElementById("opt-psalms");
-    if (ps) ps.addEventListener("change", function () { changeOption("psalms", ps.checked); });
+    app.querySelectorAll("[data-onoff]").forEach(function (b) {
+      b.addEventListener("click", function () { changeOption(b.getAttribute("data-onoff"), b.getAttribute("data-val") === "1"); });
+    });
     var sf = document.getElementById("search-form");
     if (sf) sf.addEventListener("submit", function (e) {
       e.preventDefault(); var q = sf.q.value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q);
@@ -568,24 +577,20 @@
     var timeline = [
       ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In August the General Assembly of the Church of Scotland and the Scottish Convention of Estates approve the Solemn League and Covenant; on 25 September it is sworn by the English House of Commons and the Westminster Assembly at St Margaret's, Westminster. Commissioners from the Church of Scotland then take their seats in the Assembly."],
       ["1644", "The Covenant is ordered to be taken throughout England, and is sworn in Scotland and by Scottish and Protestant congregations in Ireland."],
-      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Church of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church-Government by the General Assembly (10 February)."],
-      ["1646–47", "The Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly approves the Confession on 27 August 1647. The same Assembly issues the Directory for Family-Worship (24 August 1647)."],
+      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Church of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church Government by the General Assembly (10 February)."],
+      ["1646–47", "The Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly approves the Confession on 27 August 1647. The same Assembly issues the Directory for Family Worship (24 August 1647)."],
       ["1647–48", "The Larger and Shorter Catechisms are completed in 1647, with their proofs, and approved by the General Assembly in July 1648."],
     ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");
     app.innerHTML =
       '<section class="home-hero">' +
       '<div class="home-intro"><h1>The Westminster Standards</h1>' +
-      '<p class="lede">The Confession of Faith, the Larger and Shorter Catechisms, the Form of Presbyterial Church-Government, and the Directories for publick and family worship, together with the Sum of Saving Knowledge and the Psalms of David in Metre.</p>' +
+      '<p class="lede">The Confession of Faith, the Larger and Shorter Catechisms, the Form of Presbyterial Church Government, and the Directories for publick and family worship, together with the Sum of Saving Knowledge and the Psalms of David in Metre.</p>' +
       '<p><a class="btn" href="#/harmony">Open the Harmony</a></p></div></section>' +
       '<div class="home-cards">' + cards + "</div>" +
       '<div class="home-cols"><section class="prose"><h2>What are the Westminster Standards?</h2>' +
       "<p>The Westminster Standards are the documents drawn up by the Westminster Assembly of Divines (1643–1653) and received by the Church of Scotland as part of the covenanted uniformity in religion between the churches of Scotland, England, and Ireland. They set out, from the Scriptures, the doctrine, worship, discipline, and government of the church.</p>" +
-      "<p>The <a href=\"#/doc/wcf\">Confession of Faith</a> gives a full and orderly statement of the reformed faith in thirty-three chapters. The <a href=\"#/doc/lc\">Larger Catechism</a> was prepared chiefly for the instruction of ministers and for public teaching, and the <a href=\"#/doc/sc\">Shorter Catechism</a> as a directory for catechising those of weaker capacity. The <a href=\"#/doc/fpcg\">Form of Presbyterial Church-Government</a> and the <a href=\"#/doc/dpw\">Directory for the Publick Worship of God</a> order the government and worship of the church, and the <a href=\"#/doc/dfw\">Directory for Family-Worship</a> the worship of the household.</p>" +
+      "<p>The <a href=\"#/doc/wcf\">Confession of Faith</a> gives a full and orderly statement of the reformed faith in thirty-three chapters. The <a href=\"#/doc/lc\">Larger Catechism</a> was prepared chiefly for the instruction of ministers and for public teaching, and the <a href=\"#/doc/sc\">Shorter Catechism</a> as a directory for catechising those of weaker capacity. The <a href=\"#/doc/fpcg\">Form of Presbyterial Church Government</a> and the <a href=\"#/doc/dpw\">Directory for the Publick Worship of God</a> order the government and worship of the church, and the <a href=\"#/doc/dfw\">Directory for Family Worship</a> the worship of the household.</p>" +
       "<p>The Assembly gave every doctrine its proofs from Holy Scripture, which it confessed to be the only rule of faith and obedience. Those proofs appear throughout this site in the King James Version.</p>" +
-      '<h2 id="solemn-league">The Solemn League and Covenant</h2>' +
-      "<p>The Westminster Standards were born of a covenant. In the summer of 1643 the English Parliament, hard pressed in the civil war, sought the help of Scotland. The Scots, who had renewed the National Covenant in 1638 and cast out episcopacy from their church, asked that any alliance be a religious covenant and not a civil league only. The result, drafted chiefly by Alexander Henderson, was the Solemn League and Covenant, approved by the General Assembly and the Convention of Estates in Edinburgh on 17 August 1643 and sworn at Westminster on 25 September by the House of Commons and the divines of the Assembly.</p>" +
-      "<p>Those who took the Covenant bound themselves, with hands lifted up to the most high God, to preserve the reformed religion of the Church of Scotland in doctrine, worship, discipline, and government; to seek the reformation of religion in England and Ireland according to the Word of God and the example of the best reformed churches; and to bring the churches of the three kingdoms to the nearest conjunction and uniformity in religion, in one confession of faith, form of church government, directory for worship, and catechising. They swore also to endeavour the extirpation of popery and prelacy, to preserve the rights of the parliaments and the liberties of the kingdoms, and to defend all who entered into the Covenant.</p>" +
-      "<p>It was to fulfil these engagements that the Assembly prepared the Confession, the Catechisms, the Form of Presbyterial Church-Government, and the Directory for Publick Worship, and that the Church of Scotland received them as parts of the covenanted uniformity. The acts of approval printed with the Confession and Catechisms speak of that uniformity in these very terms. Though the Covenant was burned and declared unlawful at the Restoration, it was held fast by the Covenanters through the persecution that followed, and it remains part of the inheritance of those churches that trace their descent from the Second Reformation in Scotland.</p>" +
       '<h2>For the Church</h2>' + PRC_NOTE + '</section>' +
       '<section class="timeline-wrap"><h2>A short history</h2><ol class="timeline">' + timeline + "</ol></section></div>";
     window.scrollTo(0, 0);
@@ -595,7 +600,7 @@
   function renderAbout() {
     setTitle("About");
     app.innerHTML = '<div class="prose"><p class="eyebrow">About</p><h1>About this Harmony</h1>' +
-      "<p>This site sets the documents of the Westminster Assembly side by side under each head of doctrine. Use the toggle on the Harmony page to read the Confession of Faith alone, the Confession with the Larger and Shorter Catechisms, or all of the Standards together, which adds the Form of Presbyterial Church-Government, the Directory for the Publick Worship of God, the Directory for Family-Worship, and the Sum of Saving Knowledge.</p>" +
+      "<p>This site sets the documents of the Westminster Assembly side by side under each head of doctrine. Use the toggle on the Harmony page to read the Confession of Faith alone, the Confession with the Larger and Shorter Catechisms, or all of the Standards together, which adds the Form of Presbyterial Church Government, the Directory for the Publick Worship of God, the Directory for Family Worship, and the Sum of Saving Knowledge.</p>" +
       "<p>The footnote numbers in the Confession and Catechisms open their Scripture proofs. Every reference is linked through Logos Reftagger to the King James Version: hover a reference to read the passage.</p>" +
       "<p>Each head of doctrine also points to psalms from the Scottish metrical Psalter of 1650 that sing the same truth. The whole Psalter can be read on its own under <a href=\"#/psalter\">Psalter</a>.</p>" +
       "<h2>Further reading</h2><p><a href=\"#/essay/gebbie\">Experimental Religion</a> reproduces an essay by Douglas Gebbie, and <a href=\"#/essay/murray\">Psalmody</a> reproduces the Minority Report of John Murray and William Young to the Fourteenth General Assembly of the Orthodox Presbyterian Church (1947). Both appear with permission.</p>" +
