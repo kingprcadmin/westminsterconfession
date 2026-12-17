@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "45"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "46"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -1245,7 +1245,7 @@
   function printMusic(panel) {
     stopMusic();
     var host = panel.closest(".psalm-version");
-    var wasNarrow = panel.narrow;
+    var wasNarrow = panel.narrow || IN_APP;
     var done = function () {
       window.removeEventListener("afterprint", done);
       document.body.classList.remove("printing-music");

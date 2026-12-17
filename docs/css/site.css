@@ -580,7 +580,7 @@ html[data-theme="dark"] .std-harmony { background: #5a1f1c; }
 @media (max-width: 700px) { .m-row .m-back, .m-mine { width: auto; padding: .6rem .7rem; font-size: .86rem; } }
 
 /* ---------- Psalter inside the app: only the controls and the music ---------- */
-.in-app .psalter-head, .in-app .psalm-h, .in-app .psalm-uses, .in-app .psalm-meta, .in-app .m-print { display: none; }
+.in-app .psalter-head, .in-app .psalm-h, .in-app .psalm-uses, .in-app .psalm-meta { display: none; }
 .in-app main:has(.psalter-layout) { padding-top: .6rem; }
 .in-app .psalm-page:has(.music-on) .psalm-nav { display: none; }
 .in-app .psalm-page { padding-top: .9rem; }
@@ -772,3 +772,6 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 .in-app body.music-full .full-host .score { grid-column: 2; grid-row: 1 / -1; }
 .in-app body.music-full .full-host .music-btns button.m-play, .in-app body.music-full .full-host .music-btns button.m-exit { min-width: 0; flex: none; }
 .in-app body.music-full .full-host .music-btns button.m-play { width: 100%; }
+/* Exit in full screen: the same round button as Reset on the psalm page */
+.in-app body.music-full .full-host .music-btns button.m-exit { width: 2.3rem; height: 2.3rem; padding: 0; border-radius: 50%; border: 1px solid var(--rule-2); background: var(--paper-2); color: var(--ink-2); font-size: 0; line-height: 1; }
+.in-app body.music-full .full-host .m-exit::before { content: "↺"; font-size: 1.15rem; line-height: 1; font-family: var(--sans); }
