@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "46"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "47"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -941,7 +941,7 @@
     if (!player) return;
     try { player.synth.stop(); } catch (e) {}
     try { player.timer.stop(); } catch (e) {}
-    if (player.btn) player.btn.textContent = "Play";
+    if (player.btn) { player.btn.textContent = "Play"; player.btn.removeAttribute("data-state"); }
     player.el.querySelectorAll(".playing").forEach(function (x) { x.classList.remove("playing"); });
     player = null;
   }
@@ -1234,12 +1234,12 @@
     });
     var synth = new ABCJS.synth.CreateSynth();
     player = { panel: panel, el: el, synth: synth, timer: timer, btn: btn };
-    btn.textContent = "Loading…";
+    btn.textContent = "Loading…"; btn.setAttribute("data-state", "loading");
     synth.init({ visualObj: panel.visual, audioContext: ctx, millisecondsPerMeasure: panel.visual.millisecondsPerMeasure(), options: IN_APP ? { program: 19, soundFontUrl: "/sound/" } : { program: 19 } })
       .then(function () { return synth.prime(); })
       .then(function () {
         if (!player || player.synth !== synth) return;
-        btn.textContent = "Stop"; synth.start(); timer.start();
+        btn.textContent = "Stop"; btn.setAttribute("data-state", "playing"); synth.start(); timer.start();
       }).catch(function () { if (player && player.synth === synth) { stopMusic(); btn.textContent = "Audio unavailable"; } });
   }
   function printMusic(panel) {

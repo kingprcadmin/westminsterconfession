@@ -775,3 +775,14 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 /* Exit in full screen: the same round button as Reset on the psalm page */
 .in-app body.music-full .full-host .music-btns button.m-exit { width: 2.3rem; height: 2.3rem; padding: 0; border-radius: 50%; border: 1px solid var(--rule-2); background: var(--paper-2); color: var(--ink-2); font-size: 0; line-height: 1; }
 .in-app body.music-full .full-host .m-exit::before { content: "↺"; font-size: 1.15rem; line-height: 1; font-family: var(--sans); }
+/* Full screen: name, Play and exit together at the far left; the right column only for a tune in halves */
+.in-app body.music-full .full-host .music-panel { grid-template-columns: max(3.4rem, env(safe-area-inset-left)) 1fr; grid-template-rows: auto auto 1fr auto; padding-left: .35rem; padding-right: max(.4rem, env(safe-area-inset-right)); }
+.in-app body.music-full .full-host .music-panel.blocks { grid-template-columns: max(3.4rem, env(safe-area-inset-left)) 1fr 3.2rem; }
+.in-app body.music-full .full-host .m-name { grid-column: 1; grid-row: 1; justify-self: start; text-align: left; }
+.in-app body.music-full .full-host .music-btns button.m-play { grid-column: 1; grid-row: 2; justify-self: start; align-self: start; width: 2.6rem; height: 2.1rem; margin-top: .45rem; padding: 0; border-radius: 6px; font-size: 0; line-height: 1; }
+.in-app body.music-full .full-host .m-play::before { content: "▶\FE0E"; font-size: .95rem; }
+.in-app body.music-full .full-host .m-play[data-state="playing"]::before { content: "■\FE0E"; font-size: 1rem; }
+.in-app body.music-full .full-host .m-play[data-state="loading"]::before { content: "…"; }
+.in-app body.music-full .full-host .music-btns button.m-exit { grid-column: 1; grid-row: 4; justify-self: start; }
+.in-app body.music-full .full-host .score { grid-column: 2; grid-row: 1 / -1; }
+.in-app body.music-full .full-host .music-panel.blocks .m-blocks { grid-column: 3; grid-row: 1 / -1; align-self: center; }
