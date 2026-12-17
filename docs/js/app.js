@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "10"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "11"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -583,11 +583,11 @@
       ["#/essay/murray", "Psalmody", "The Minority Report of John Murray and William Young on song in the public worship of God (1947)."]
     ].map(function (c) { return '<a class="home-card" href="' + c[0] + '"><span class="home-card-title">' + c[1] + '</span><span class="home-card-text">' + c[2] + "</span></a>"; }).join("");
     var timeline = [
-      ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In August the General Assembly of the Church of Scotland and the Scottish Convention of Estates approve the Solemn League and Covenant; on 25 September it is sworn by the English House of Commons and the Westminster Assembly at St Margaret's, Westminster. Commissioners from the Church of Scotland then take their seats in the Assembly."],
+      ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In August the General Assembly of the Kirk of Scotland, meeting in Edinburgh, and the Scottish Convention of Estates approve the Solemn League and Covenant; on 25 September it is sworn by the English House of Commons and the Westminster Assembly at St Margaret's, Westminster. Commissioners from the Kirk of Scotland then take their seats in the Westminster Assembly."],
       ["1644", "The Covenant is ordered to be taken throughout England, and is sworn in Scotland and by Scottish and Protestant congregations in Ireland."],
-      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Church of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church Government by the General Assembly (10 February)."],
-      ["1646–47", "The Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly approves the Confession on 27 August 1647. The same Assembly issues the Directory for Family Worship (24 August 1647)."],
-      ["1647–48", "The Larger and Shorter Catechisms are completed in 1647, with their proofs, and approved by the General Assembly in July 1648."],
+      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Kirk of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church Government by the same General Assembly (10 February). The General Assembly is the supreme court of the Kirk of Scotland, meeting in Edinburgh; it is a different body from the Westminster Assembly, which drew up the documents in London."],
+      ["1646–47", "The Westminster Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly of the Kirk of Scotland approves the Confession on 27 August 1647, and the same General Assembly issues the Directory for Family Worship (24 August 1647)."],
+      ["1647–48", "The Larger and Shorter Catechisms are completed by the Westminster Assembly in 1647, with their proofs, and approved by the General Assembly of the Kirk of Scotland in July 1648."],
     ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");
     app.innerHTML =
       '<section class="home-hero">' +
