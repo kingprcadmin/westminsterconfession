@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "11"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "12"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -471,7 +471,10 @@
         for (var a = 1; a <= data.questions.length; a += step) {
           toc += '<a href="' + base + id + "-" + a + '">Questions ' + a + "–" + Math.min(a + step - 1, data.questions.length) + "</a>";
         }
-        body = data.questions.map(function (q) { return qaBlock(id, data, q.n) + hl(idx[id][q.n]); }).join("");
+        body = data.questions.map(function (q) {
+          var head = data.headings && data.headings[q.n] ? '<h2 class="cat-head">' + esc(data.headings[q.n]) + "</h2>" : "";
+          return head + qaBlock(id, data, q.n) + hl(idx[id][q.n]);
+        }).join("");
       } else {
         toc = data.sections.map(function (s) { return '<a href="#/doc/' + id + "/" + esc(s.id) + '">' + esc(s.heading) + "</a>"; }).join("");
         body = data.sections.map(function (s) {
@@ -483,7 +486,7 @@
       proofOverride = null;
       var curProofs = standalone ? state.docProofs : state.proofs;
       var proofBar = hasProofs ? '<div class="toggle-proofs seg" role="group" aria-label="Proof texts">' + PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (curProofs === m.id) + '">Proofs: ' + esc(m.label) + "</button>"; }).join("") + "</div>" : "";
-      app.innerHTML = '<div class="page-head"><p class="eyebrow">The Westminster Standards</p><h1>' + esc(meta.title) + "</h1></div>" +
+      app.innerHTML = '<div class="page-head"><p class="eyebrow"><a href="#/">The Westminster Standards</a></p><h1>' + esc(meta.title) + "</h1></div>" +
         '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body">' + proofBar + body + "</article></div>";
       app.querySelectorAll("[data-proofs]").forEach(function (b) { b.addEventListener("click", function () { changeOption(standalone ? "docProofs" : "proofs", b.getAttribute("data-proofs")); }); });
       tagRefs(app);
@@ -585,7 +588,7 @@
     var timeline = [
       ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In August the General Assembly of the Kirk of Scotland, meeting in Edinburgh, and the Scottish Convention of Estates approve the Solemn League and Covenant; on 25 September it is sworn by the English House of Commons and the Westminster Assembly at St Margaret's, Westminster. Commissioners from the Kirk of Scotland then take their seats in the Westminster Assembly."],
       ["1644", "The Covenant is ordered to be taken throughout England, and is sworn in Scotland and by Scottish and Protestant congregations in Ireland."],
-      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Kirk of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church Government by the same General Assembly (10 February). The General Assembly is the supreme court of the Kirk of Scotland, meeting in Edinburgh; it is a different body from the Westminster Assembly, which drew up the documents in London."],
+      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Kirk of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church Government by the same General Assembly (10 February). (This General Assembly is the Kirk's own court, not the Westminster Assembly.)"],
       ["1646–47", "The Westminster Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly of the Kirk of Scotland approves the Confession on 27 August 1647, and the same General Assembly issues the Directory for Family Worship (24 August 1647)."],
       ["1647–48", "The Larger and Shorter Catechisms are completed by the Westminster Assembly in 1647, with their proofs, and approved by the General Assembly of the Kirk of Scotland in July 1648."],
     ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");

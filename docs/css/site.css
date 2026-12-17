@@ -263,3 +263,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   .home-cols { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .brand-logo { width: 36px; }
 }
+
+.eyebrow a { color: inherit; text-decoration: none; }
+.eyebrow a:hover { text-decoration: underline; }
+.cat-head { font-size: .95rem; font-weight: 600; font-variant: small-caps; letter-spacing: .06em; text-transform: lowercase; color: var(--accent); margin: 2.25rem 0 1rem; padding-bottom: .4rem; border-bottom: 1px solid var(--rule); line-height: 1.4; }
