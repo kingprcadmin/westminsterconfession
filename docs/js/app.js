@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "43"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "44"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -680,15 +680,45 @@
     recs.forEach(function (r) { if (!r[2] && !v.recNames[r[1]]) { v.recIds.push(r[1]); v.recNames[r[1]] = r[0]; } });
     recs.forEach(function (r) { if (!v.recNames[r[1]]) { v.recIds.push(r[1]); v.recNames[r[1]] = r[0]; } });
     return '<div class="psalm-version pv" data-v="' + i + '">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") +
-      '<div class="pv-ctl">' +
-        '<details class="pv-verses"><summary class="pv-vhead"><span>Verses</span><b class="pv-vlabel">All</b><small class="pv-vhint">Change</small></summary><div class="pv-vgrid"></div></details>' +
-        '<details class="pv-verses pv-tunes"><summary class="pv-vhead"><span>Tune</span><b class="pv-tlabel">None</b><small class="pv-vhint pv-thint">Choose</small></summary><div class="pv-tbody"></div></details>' +
-        '<div class="pv-btns"><button type="button" class="pv-mine" hidden></button><button type="button" class="pv-reset">Reset</button></div>' +
+      // One slim bar: psalm, verses, tune, reset. Each opens its choices underneath.
+      '<div class="pv-ctl"><div class="pv-bar">' +
+        '<button type="button" class="pv-chip pv-pchip" aria-label="Choose a psalm">Psalm <b>' + ps.number + "</b></button>" +
+        '<button type="button" class="pv-chip pv-vchip" aria-label="Choose verses"><b class="pv-vlabel">All verses</b></button>' +
+        '<button type="button" class="pv-chip pv-tchip" aria-label="Choose a tune"><b class="pv-tlabel">Tune</b></button>' +
+        '<button type="button" class="pv-reset" aria-label="Reset to the words" title="Reset">↺</button>' +
+      "</div>" +
+        '<div class="pv-pane pv-ppane" hidden></div>' +
+        '<div class="pv-pane pv-verses" hidden><p class="pv-vhint"></p><div class="pv-vgrid"></div></div>' +
+        '<div class="pv-pane pv-tunes" hidden><p class="pv-vhint pv-thint"></p><div class="pv-tbody"></div><button type="button" class="pv-mine" hidden></button></div>' +
       "</div>" +
       psalmVersesHtml(ps, null, { version: i, whole: true }) +
       '<div class="music-panel" data-v="' + i + '" hidden></div></div>';
   }
   function bindAppPsalter(ps, n) {
+    // The psalm numbers move into the first bar; later versions of the same psalm drop the psalm button.
+    var bars = app.querySelectorAll(".pv .pv-ctl"), pg = app.querySelector(".psalm-grid");
+    bars.forEach(function (ctl, j) {
+      var chip = ctl.querySelector(".pv-pchip"), pane = ctl.querySelector(".pv-ppane");
+      if (j || !pg) { chip.remove(); pane.remove(); return; }
+      pane.appendChild(pg);
+    });
+    // Each pane behaves like a fold: .open shows it and closes the others in its bar.
+    bars.forEach(function (ctl) {
+      var panes = ctl.querySelectorAll(".pv-pane"), chips = { "pv-ppane": ".pv-pchip", "pv-verses": ".pv-vchip", "pv-tunes": ".pv-tchip" };
+      panes.forEach(function (p) {
+        var chip = ctl.querySelector(chips[p.classList[1]]);
+        Object.defineProperty(p, "open", {
+          get: function () { return !p.hidden; },
+          set: function (x) {
+            if (!!x === !p.hidden) return;
+            if (x) panes.forEach(function (o) { if (o !== p) o.open = false; });
+            p.hidden = !x; if (chip) chip.classList.toggle("on", !!x);
+            p.dispatchEvent(new Event("toggle"));
+          }
+        });
+        if (chip) chip.addEventListener("click", function () { p.open = !p.open; });
+      });
+    });
     Promise.all([musicEngine(), musicJson("tuneInfos")]).then(function (r) {
       var PM = r[0], infos = r[1];
       ps.versions.forEach(function (v, i) {
@@ -727,7 +757,10 @@
           // Tunes as buttons: the recommended ones first; the rest of the metre behind "More tunes", with a search.
           var tname = function (k) { return v.recNames[k] || (infos[k] ? tuneLabel(infos[k].name) : k); };
           var tbtn = function (k) { return '<button type="button" data-t="' + esc(k) + '">' + esc(tname(k)) + "</button>"; };
-          tbody.innerHTML = '<p class="pv-tsub">Recommended</p><div class="pv-tgrid">' + v.recIds.map(tbtn).join("") + "</div>" +
+          var mine0 = myTune(n, i);
+          if (mine0 && !(infos[mine0.tune] || v.recNames[mine0.tune])) mine0 = null;
+          tbody.innerHTML = (mine0 ? '<button type="button" class="pv-myquick">★ My tune: ' + esc(tname(mine0.tune)) + ", verses " + label(psalm.stanzaFromNames[Math.min(mine0.from, last)]) + "–" + label(psalm.stanzaToNames[Math.min(mine0.to, last)]) + "</button>" : "") +
+            '<p class="pv-tsub">Recommended</p><div class="pv-tgrid">' + v.recIds.map(tbtn).join("") + "</div>" +
             (others.length ? '<button type="button" class="pv-tmore">More tunes in this metre (' + others.length + ") ▾</button>" +
               '<div class="pv-tother" hidden><input type="search" class="pv-tfind" placeholder="Search tunes" aria-label="Search tunes"><div class="pv-tgrid">' + others.map(tbtn).join("") + "</div></div>" : "");
           var more = tbody.querySelector(".pv-tmore");
@@ -745,8 +778,8 @@
             });
           };
           var sync = function () {
-            tlabel.textContent = st.tune ? tname(st.tune) : "None";
-            thint.textContent = tbox.open ? "Choose a tune" : st.tune ? "Change" : "Choose";
+            tlabel.textContent = st.tune ? tname(st.tune) : "Tune";
+            thint.textContent = "Choose a tune to show the music";
             tbody.querySelectorAll("[data-t]").forEach(function (b) { b.classList.toggle("end", b.getAttribute("data-t") === st.tune); });
             grid.querySelectorAll("button").forEach(function (b) {
               if (secs) { var x = secs[+b.getAttribute("data-sec")]; b.classList.toggle("end", x.from >= st.from && x.to <= st.to && !(st.from === 0 && st.to === last)); return; }
@@ -756,12 +789,12 @@
             });
             var whole = st.from === 0 && st.to === last;
             var a = label(psalm.stanzaFromNames[st.from]), z = label(psalm.stanzaToNames[st.to]);
-            vlabel.textContent = whole ? "All" : a === z ? a : a + "–" + z;
+            vlabel.textContent = whole ? "All verses" : "Verses " + (a === z ? a : a + "–" + z);
             if (secs && !whole) {
               var on = secs.filter(function (x) { return x.from >= st.from && x.to <= st.to; });
-              if (on.length) vlabel.textContent = on[0].name + (on.length > 1 ? "–" + on[on.length - 1].name : "") + " (" + on[0].a + "–" + on[on.length - 1].z + ")";
+              if (on.length) vlabel.textContent = on[0].name + (on.length > 1 ? "–" + on[on.length - 1].name : "");
             }
-            vhint.textContent = !vbox.open ? "Change" : secs ? "Choose a section" : picking === "end" ? "Tap where to end" : "Tap where to begin";
+            vhint.textContent = secs ? "Choose a section" : picking === "end" ? "Now tap where to end" : "Tap where to begin";
             var m = myTune(n, i), same = m && st.tune && m.tune === st.tune && m.from === st.from && m.to === st.to;
             mineBtn.hidden = !st.tune;
             mineBtn.classList.toggle("on", !!same);
@@ -790,6 +823,10 @@
           tbox.addEventListener("toggle", function () { if (tbox.open) vbox.open = false; sync(); });
           vbox.addEventListener("toggle", function () { if (vbox.open) tbox.open = false; });
           tbody.addEventListener("click", function (e) {
+            if (e.target.closest(".pv-myquick")) {
+              st.tune = mine0.tune; st.from = Math.min(mine0.from, last); st.to = Math.min(Math.max(mine0.to, st.from), last); touched = true;
+              tbox.open = false; show(true); return;
+            }
             var b = e.target.closest("[data-t]"); if (!b) return;
             st.tune = b.getAttribute("data-t"); tbox.open = false; show(true);
           });
@@ -801,11 +838,8 @@
             setMyTune(n, i, same ? null : { tune: st.tune, from: st.from, to: st.to });
             sync();
           });
-          var mine = myTune(n, i);
-          if (mine && (infos[mine.tune] || v.recNames[mine.tune])) {
-            st.tune = mine.tune; st.from = Math.min(mine.from, last); st.to = Math.min(Math.max(mine.to, st.from), last); touched = true;
-          }
-          show(true);
+          // The words come first; the music only when a tune is chosen.
+          show();
         });
       });
     });

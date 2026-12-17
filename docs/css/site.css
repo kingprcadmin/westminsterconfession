@@ -736,3 +736,22 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 .in-app body.music-full .full-host .m-exit { grid-column: 1; grid-row: 3; margin-top: .5rem; align-self: start; font-size: .85rem; padding: .55rem .3rem; }
 .in-app body.music-full .full-host .score { grid-row: 1 / -1; }
 .in-app body.music-full .full-host .music-panel.blocks .m-blocks { grid-column: 3; grid-row: 1 / -1; }
+/* ---------- App psalm page: one slim bar at the top ---------- */
+.in-app .psalter-layout:has(.pv) .psalm-index { display: none; }
+.in-app .psalm-page:has(.pv) { padding-top: .6rem; }
+.pv-ctl { display: block; background: none; border: 0; padding: 0; margin: 0 0 .9rem; }
+.pv-bar { position: sticky; top: 0; z-index: 6; display: flex; gap: .35rem; align-items: center; background: var(--card); padding: .35rem 0; }
+.pv-chip { display: inline-flex; align-items: center; gap: .25rem; font-family: var(--sans); font-size: .85rem; color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--rule-2); border-radius: 999px; padding: .45rem .7rem; white-space: nowrap; cursor: pointer; min-width: 0; }
+.pv-chip b { color: var(--accent); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.pv-chip::after { content: "▾"; font-size: .7rem; color: var(--ink-3); margin-left: .1rem; }
+.pv-chip.on { border-color: var(--accent); background: var(--accent-soft); }
+.pv-chip.on::after { content: "▴"; }
+.pv-tchip { flex: 1 1 auto; justify-content: space-between; }
+.pv-reset { flex: none; width: 2.3rem; height: 2.3rem; font-size: 1.15rem; line-height: 1; border-radius: 50%; border: 1px solid var(--rule-2); background: var(--paper-2); color: var(--ink-2); cursor: pointer; padding: 0; }
+.pv-pane { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 10px; padding: .6rem; margin: .35rem 0 0; font-family: var(--sans); }
+.pv-pane[hidden] { display: none; }
+.pv-pane .pv-vhint { margin: 0 0 .45rem; font-size: .75rem; color: var(--ink-3); }
+.pv-ppane .psalm-grid { padding: 0; border: 0; }
+.pv-myquick { display: block; width: 100%; margin: 0 0 .6rem; font: inherit; font-size: .9rem; text-align: left; padding: .55rem .7rem; border-radius: 8px; border: 1px solid #d4b26a; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+.pv-pane .pv-mine { display: block; width: 100%; margin-top: .6rem; font: inherit; font-size: .85rem; padding: .5rem; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--card); }
+.pv-pane .pv-mine[hidden] { display: none; }
