@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "36"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "37"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -681,7 +681,7 @@
     recs.forEach(function (r) { if (!v.recNames[r[1]]) { v.recIds.push(r[1]); v.recNames[r[1]] = r[0]; } });
     return '<div class="psalm-version pv" data-v="' + i + '">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") +
       '<div class="pv-ctl">' +
-        '<label class="pv-verses">Verses <select class="pv-from" disabled></select> to <select class="pv-to" disabled></select></label>' +
+        '<div class="pv-verses"><div class="pv-vhead"><span>Verses</span><b class="pv-vlabel"></b><small class="pv-vhint">Tap where to begin</small></div><div class="pv-vgrid"></div></div>' +
         '<label class="pv-tune-l">Tune <select class="pv-tune" disabled><option value="">Choose a tune…</option></select></label>' +
         '<div class="pv-btns"><button type="button" class="pv-mine" hidden></button><button type="button" class="pv-reset">Reset</button></div>' +
       "</div>" +
@@ -696,19 +696,28 @@
         if (!host) return;
         musicJson("psalms/" + v.music).then(function (psalm) {
           var ctl = host.querySelector(".pv-ctl"), panel = host.querySelector(".music-panel");
-          var fromSel = ctl.querySelector(".pv-from"), toSel = ctl.querySelector(".pv-to"), tuneSel = ctl.querySelector(".pv-tune");
+          var grid = ctl.querySelector(".pv-vgrid"), vlabel = ctl.querySelector(".pv-vlabel"), vhint = ctl.querySelector(".pv-vhint"), tuneSel = ctl.querySelector(".pv-tune");
           var mineBtn = ctl.querySelector(".pv-mine"), last = psalm.stanzas.length - 1;
           var st = panel.state = { from: 0, to: last, tune: null };
           var touched = false;
           var label = function (nm) { return esc(nm.replace(/b$/, "½").replace(/a$/, "")); };
-          fromSel.innerHTML = psalm.stanzaFromNames.map(function (nm, k) { return '<option value="' + k + '">' + label(nm) + "</option>"; }).join("");
-          toSel.innerHTML = psalm.stanzaToNames.map(function (nm, k) { return '<option value="' + k + '">' + label(nm) + "</option>"; }).join("");
+          // One button per sung verse, five to a row. A tap sets where to begin, and the end follows
+          // (six verses on, or the end of the psalm); a second tap further on sets where to end.
+          // Every verse gets a button; a verse sung in the same block as another selects that block.
+          var vv = function (nm, end) { var x = parseFloat(nm); if (/b$/.test(nm)) x += 0.5; if (end && /a$/.test(nm)) x -= 0.5; return x; };
+          var spans = psalm.stanzaFromNames.map(function (nm, k) { return [Math.floor(vv(nm)), Math.ceil(vv(psalm.stanzaToNames[k], true))]; });
+          var cells = [];
+          for (var verse = 1; verse <= spans[last][1]; verse++) {
+            for (var k = 0; k <= last; k++) if (spans[k][0] <= verse && verse <= spans[k][1]) { cells.push('<button type="button" data-k="' + k + '">' + verse + "</button>"); break; }
+          }
+          grid.innerHTML = cells.join("");
+          var picking = "begin";
           var fam = PM.metreType[psalm.metre];
           var others = Object.keys(infos).filter(function (k) { return PM.metreType[infos[k].metre] === fam && v.recIds.indexOf(k) < 0; })
             .sort(function (a, b) { return tuneLabel(infos[a].name).localeCompare(tuneLabel(infos[b].name)); });
           tuneSel.innerHTML = '<option value="">Choose a tune…</option><optgroup label="Recommended">' + v.recIds.map(function (k) { return '<option value="' + esc(k) + '">' + esc(v.recNames[k]) + "</option>"; }).join("") + "</optgroup>" +
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return '<option value="' + esc(k) + '">' + esc(tuneLabel(infos[k].name)) + "</option>"; }).join("") + "</optgroup>" : "");
-          [fromSel, toSel, tuneSel].forEach(function (x) { x.disabled = false; });
+          tuneSel.disabled = false;
           var verseVal = function (nm, end) { var x = parseFloat(nm); if (/b$/.test(nm)) x += 0.5; if (end && /a$/.test(nm)) x -= 0.5; return x; };
           var showText = function () {
             var lo = Math.floor(verseVal(psalm.stanzaFromNames[st.from])), hi = verseVal(psalm.stanzaToNames[st.to], true);
@@ -717,7 +726,16 @@
             });
           };
           var sync = function () {
-            fromSel.value = st.from; toSel.value = st.to; tuneSel.value = st.tune || "";
+            tuneSel.value = st.tune || "";
+            grid.querySelectorAll("button").forEach(function (b) {
+              var k = +b.getAttribute("data-k");
+              b.classList.toggle("in", k >= st.from && k <= st.to);
+              b.classList.toggle("end", k === st.from || k === st.to);
+            });
+            var whole = st.from === 0 && st.to === last;
+            var a = label(psalm.stanzaFromNames[st.from]), z = label(psalm.stanzaToNames[st.to]);
+            vlabel.textContent = whole ? "All" : a === z ? a : a + "–" + z;
+            vhint.textContent = picking === "end" ? "Tap where to end" : "Tap where to begin";
             var m = myTune(n, i), same = m && st.tune && m.tune === st.tune && m.from === st.from && m.to === st.to;
             mineBtn.hidden = !st.tune;
             mineBtn.classList.toggle("on", !!same);
@@ -730,8 +748,13 @@
             if (reopen || host.classList.contains("music-on") === false) openMusic(panel, ps, n, v, st.tune, false, null, true);
             else if (panel.redraw) panel.redraw();
           };
-          fromSel.addEventListener("change", function () { st.from = +fromSel.value; if (st.to < st.from) st.to = st.from; touched = true; show(); });
-          toSel.addEventListener("change", function () { st.to = +toSel.value; if (st.from > st.to) st.from = st.to; touched = true; show(); });
+          grid.addEventListener("click", function (e) {
+            var b = e.target.closest("button[data-k]"); if (!b) return;
+            var k = +b.getAttribute("data-k");
+            if (picking === "end" && k >= st.from) { st.to = k; picking = "begin"; }
+            else { st.from = k; st.to = Math.min(last, k + 5); picking = "end"; }
+            touched = true; show();
+          });
           tuneSel.addEventListener("change", function () {
             st.tune = tuneSel.value || null;
             // A long psalm: start with six verses until a range is chosen.
@@ -739,7 +762,7 @@
             show(true);
           });
           ctl.querySelector(".pv-reset").addEventListener("click", function () {
-            st.from = 0; st.to = last; st.tune = null; touched = false; show();
+            st.from = 0; st.to = last; st.tune = null; touched = false; picking = "begin"; show();
           });
           mineBtn.addEventListener("click", function () {
             var m = myTune(n, i), same = m && m.tune === st.tune && m.from === st.from && m.to === st.to;
