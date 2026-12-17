@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "42"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "43"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -644,7 +644,7 @@
     if (!IN_APP) return;
     clearTimeout(fitTimer);
     fitTimer = setTimeout(function () {
-      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { layoutFit(p); });
+      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { p.fullTuned = false; layoutFit(p); });
     }, 250);
   });
   function musicEngine() {
@@ -862,7 +862,7 @@
     document.body.classList.add("music-full");
     host.scrollTop = 0;
     var root = document.documentElement;
-    if (IN_APP) { panel.block = 0; native({ type: "fullscreen", on: true }); setTimeout(function () { layoutFit(panel); }, 450); return; }
+    if (IN_APP) { panel.block = 0; panel.fullTuned = false; native({ type: "fullscreen", on: true }); setTimeout(function () { layoutFit(panel); }, 450); return; }
     // Real full screen and a landscape lock where the browser allows it (Android, iPad, desktop).
     // iPhone Safari allows neither, so CSS turns the music sideways while the phone is upright.
     var fs = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -890,7 +890,8 @@
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
     setTimeout(function () {
-      if (IN_APP) layoutFit(panel); else if (panel.redraw) panel.redraw();
+      if (IN_APP && panel.fullStaff) { panel.fullStaff = null; panel.redraw(); }
+      else if (IN_APP) layoutFit(panel); else if (panel.redraw) panel.redraw();
       var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
       window.scrollTo(0, top);
     }, 120);
@@ -1066,7 +1067,7 @@
         // The tune's own lines: two for a common-metre tune, four for a double one.
         var ph = systemBreaks(tune);
         if (!ph.length) ph = phraseBreaks(tune, 99).filter(function (b, i) { return i % 2 === 1; });
-        out = draw({ staffWidth: 600, abcjsRender: { lineBreaks: [ph] } });
+        out = draw({ staffWidth: (document.body.classList.contains("music-full") && panel.fullStaff) || 600, abcjsRender: { lineBreaks: [ph] } });
         box.classList.add("fit");
       } else {
         out = draw(narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
@@ -1108,6 +1109,13 @@
     if (full) {
       var k = panel.block = Math.max(0, Math.min(panel.block || 0, n - 1));
       var top = bands.length ? bands[2 * k][0] : 0, bot = bands.length ? bands[Math.min(2 * k + 1, bands.length - 1)][1] : S.h, bh = bot - top;
+      // Fill the screen: when the music is wider than the screen's shape, draw it narrower (and so taller), once.
+      if ((panel.fullTuned || 0) < 3 && panel.redraw) {
+        panel.fullTuned = (panel.fullTuned || 0) + 1;
+        var sw = panel.fullStaff || 600, want = Math.max(380, Math.min(1100, Math.round(sw * (room.w * bh / room.h) / S.w)));
+        if (Math.abs(want - sw) / sw > 0.04) { panel.fullStaff = want; panel.redraw(); return; }
+        panel.fullTuned = 3;
+      }
       svg.setAttribute("viewBox", "0 " + top + " " + S.w + " " + bh);
       svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, room.h / bh)) + "px";
       if (nav) {
