@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "23"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "24"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -747,10 +747,7 @@
       abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" ' + (narrow ? 14 : 15) + '\n%%annotationfont "EB Garamond" 14\n');
       var vis = null;
       var notes = Math.max.apply(null, tune.systems.map(function (sy) { return (String(sy.s).replace(/![^!]*!/g, "").match(/[A-Ga-g]/g) || []).length; }));
-      // Full screen: one line of the psalm per line of music, drawn at the screen's own width so the words have room.
-      var full = !wide && document.body.classList.contains("music-full");
       var opts = narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
-        : full ? { staffWidth: Math.max(620, Math.min(1100, box.clientWidth - 30)), abcjsRender: { lineBreaks: [phraseBreaks(tune, 8)] } }
         : { staffWidth: Math.min(1400, Math.max(820, notes * 60)) };
       opts.visualObjOut = function (o) { vis = o; };
       var svg = PM.renderAbc(abc, opts);

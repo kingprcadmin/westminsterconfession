@@ -315,12 +315,16 @@ function formatHead(abc, config) {
 
         {
           ////let dynamicsX = headEl.getAttribute("x") - dynamicOffset;////headEl.getAttribute("x") - dynamicsEl.getBBox().width - headEl.getBBox().width/2;
-          let verseX = headEl.getAttribute("x") - verseOffset - 6; // site: a little room between the verse number and its first word ////dynamicsX - verseEl.getBBox().width;
+          let verseX = headEl.getAttribute("x") - verseOffset - 1.5; // site: a hair of room between the verse number and its first word ////dynamicsX - verseEl.getBBox().width;
 
           let dynamicsX = headEl.getAttribute("x") - (dynamicRight + ((dynamicLeft ? dynamicLeft : verseLeft) - dynamicRight) / 2);
           verseEl.setAttribute("x", verseX);
           dynamicsEl.setAttribute("x", dynamicsX);
-          [...verseEl.children].forEach(el => el.setAttribute("x", verseX));
+          // site: each verse number sits just before its own first word
+          [...verseEl.children].forEach((el, j) => {
+            let w = headEl.children[j] ? headEl.children[j].getBBox().width : 0;
+            el.setAttribute("x", w ? headEl.getAttribute("x") - w / 2 - 1.5 : verseX);
+          });
           [...dynamicsEl.children].forEach(el => el.setAttribute("x", dynamicsX));
         }
       }
