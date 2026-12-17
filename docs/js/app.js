@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "44"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "45"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -990,7 +990,7 @@
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
           '<label class="m-verses-l">Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
           (IN_APP ? '<span class="m-blocks"><button type="button" class="m-prev" aria-label="Previous line">‹</button><span class="m-bn"></span><button type="button" class="m-next" aria-label="Next line">›</button></span>' : "") +
-          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-full">Full screen</button><button type="button" class="m-exit">Exit full screen</button></span>' +
+          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-full">Full screen</button><button type="button" class="m-exit" aria-label="Exit full screen">Exit full screen</button></span>' +
         "</div>" +
         '<div class="score" role="img" aria-label="Music for Psalm ' + n + '"><p class="music-loading">Loading the music…</p></div>' +
         '<p class="music-credit">' + MUSIC_CREDIT + "</p>";
@@ -1057,7 +1057,7 @@
       panel.querySelector(".m-full").addEventListener("click", function () { enterFull(panel); });
       panel.querySelector(".m-exit").addEventListener("click", function () { exitFull(); });
       panel.querySelector(".m-play").addEventListener("click", function (e) { togglePlay(panel, e.target); });
-      var nameIt = function () { panel.querySelector(".m-name").innerHTML = "<b>Psalm " + n + "</b> <span>" + esc(v.recNames[st.tune] || tuneLabel(infos[st.tune].name)) + "</span>"; };
+      var nameIt = function () { panel.querySelector(".m-name").innerHTML = "<b><i>Psalm </i>" + n + "</b> <span>" + esc(v.recNames[st.tune] || tuneLabel(infos[st.tune].name)) + "</span>"; };
       nameIt();
       panel.querySelector(".m-tune").addEventListener("change", nameIt);
       redraw().then(function () { if (!wasOpen && !quiet) toHost(); });
@@ -1135,6 +1135,7 @@
     if (!svg || !S) return;
     var full = document.body.classList.contains("music-full"), room = fitRoom(panel, box);
     svg.setAttribute("viewBox", "0 0 " + S.w + " " + S.h);
+    svg.removeAttribute("preserveAspectRatio"); svg.style.height = "";
     svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, 1.15)) + "px";
     if (!panel.bands) panel.bands = scoreBands(svg, S);
     // Full screen shows two lines at a time: a common-metre tune whole, a double tune in two halves.
@@ -1151,7 +1152,11 @@
         panel.fullTuned = 3;
       }
       svg.setAttribute("viewBox", "0 " + top + " " + S.w + " " + bh);
-      svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, room.h / bh)) + "px";
+      // As large as fits, then stretched sideways (up to a third wider) to use the width of the screen.
+      var sc = Math.min(room.w / S.w, room.h / bh), sx = Math.min(room.w / S.w, sc * 1.35);
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.style.width = Math.floor(S.w * sx) + "px";
+      svg.style.height = Math.floor(bh * sc) + "px";
       if (nav) {
         nav.querySelector(".m-bn").textContent = (k + 1) + " of " + n;
         nav.querySelector(".m-prev").disabled = k === 0;

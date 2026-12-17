@@ -755,3 +755,20 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 .pv-myquick { display: block; width: 100%; margin: 0 0 .6rem; font: inherit; font-size: .9rem; text-align: left; padding: .55rem .7rem; border-radius: 8px; border: 1px solid #d4b26a; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
 .pv-pane .pv-mine { display: block; width: 100%; margin-top: .6rem; font: inherit; font-size: .85rem; padding: .5rem; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--card); }
 .pv-pane .pv-mine[hidden] { display: none; }
+/* Full screen, final layout: the psalm above the notch and a small back arrow below it; Play (and the halves) on the other side */
+.m-name i { font-style: normal; }
+.in-app body.music-full .full-host .music-panel,
+.in-app body.music-full .full-host .music-panel.blocks { grid-template-columns: max(3.6rem, env(safe-area-inset-left)) 1fr max(3.8rem, env(safe-area-inset-right)); grid-template-rows: auto 1fr auto; column-gap: .4rem; padding: .5rem .3rem; }
+.in-app body.music-full .full-host .m-name { grid-column: 1; grid-row: 1; text-align: center; }
+.in-app body.music-full .full-host .m-name i { display: none; }
+.in-app body.music-full .full-host .m-name b { font-size: 1.5rem; line-height: 1.1; }
+.in-app body.music-full .full-host .m-name span { font-size: .72rem; margin-top: .1rem; overflow-wrap: anywhere; }
+.in-app body.music-full .full-host .m-exit { grid-column: 1; grid-row: 3; align-self: end; justify-self: center; width: 2.6rem; height: 2.6rem; padding: 0; margin: 0; border-radius: 50%; font-size: 0; color: var(--accent); background: var(--paper-2); border: 1px solid var(--rule-2); }
+.in-app body.music-full .full-host .m-exit::before { content: "↩"; font-size: 1.35rem; line-height: 1; }
+.in-app body.music-full .full-host .m-play { grid-column: 3; grid-row: 1; margin: 0; padding: .6rem .1rem; font-size: .8rem; align-self: start; }
+.in-app body.music-full .full-host .music-panel.blocks .m-blocks { grid-column: 3; grid-row: 3; align-self: end; gap: .3rem; }
+.in-app body.music-full .full-host .m-blocks button { width: 2.8rem; height: 2.6rem; font-size: 1.4rem; }
+.in-app body.music-full .full-host .m-bn { min-width: 0; font-size: .72rem; }
+.in-app body.music-full .full-host .score { grid-column: 2; grid-row: 1 / -1; }
+.in-app body.music-full .full-host .music-btns button.m-play, .in-app body.music-full .full-host .music-btns button.m-exit { min-width: 0; flex: none; }
+.in-app body.music-full .full-host .music-btns button.m-play { width: 100%; }
