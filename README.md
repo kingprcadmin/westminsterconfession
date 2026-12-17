@@ -1,6 +1,6 @@
 # The Westminster Standards — Presbyterian Reformed Church
 
-Static website. Everything in `docs/` is the site, served by GitHub Pages from the `docs` folder of the `main` branch (Settings → Pages). No build step.
+Static website. Everything in `docs/` is the site, published to https://confessionalpresbyterian.com by the GitHub Actions workflow in `.github/workflows/pages.yml` on every push to `main`. No build step.
 
 Preview locally: `python3 -m http.server 8765 --directory docs`, then open http://localhost:8765
 
