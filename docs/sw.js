@@ -1,12 +1,12 @@
 // Keeps the site and all its texts on the device so it works without a connection.
-var V = "50";
+var V = "51";
 var CACHE = "wh-" + V;
 // Fonts and the organ notes for the psalm tunes come from other sites; they never change, so they are kept across versions.
 var EXT = "wh-ext";
 var EXT_HOSTS = ["https://fonts.googleapis.com", "https://fonts.gstatic.com", "https://paulrosen.github.io"];
 var DATA = ["wcf", "lc", "sc", "harmony", "psalter", "form-of-government", "directory-publick-worship",
   "directory-family-worship", "sum-of-saving-knowledge", "gebbie", "murray-minority-report"];
-var PRECACHE = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/img/prc-emblem.png", "/img/logo.svg",
+var PRECACHE = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/img/abbey.svg", "/img/logo.svg",
   "/manifest.webmanifest", "/img/icon-192.png", "/js/music.js?v=" + V, "/music/tuneInfos.json?v=" + V, "/music/recommendations.json?v=" + V].concat(DATA.map(function (d) { return "/data/" + d + ".json?v=" + V; }));
 
 self.addEventListener("install", function (e) {

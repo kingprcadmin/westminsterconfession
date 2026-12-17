@@ -34,7 +34,7 @@ button { font: inherit; color: inherit; }
 .masthead { border-bottom: 3px solid var(--navy); background: var(--accent); color: #fbf8f1; position: sticky; top: 0; z-index: 30; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
 .masthead-inner { max-width: 84rem; margin: 0 auto; padding: .7rem 1.5rem; display: flex; align-items: center; gap: 1.25rem; }
 .brand { color: inherit; text-decoration: none; display: flex; align-items: center; gap: .75rem; line-height: 1.1; }
-.brand-logo { width: 44px; height: auto; display: block; flex: none; }
+.brand-logo { width: 36px; height: auto; display: block; flex: none; }
 .brand-text { display: flex; flex-direction: column; }
 .brand-sub { font-family: var(--sans); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: #e9dcc4; margin-top: .2rem; }
 .brand:hover { color: inherit; }
@@ -275,7 +275,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 .timeline p { margin: .15rem 0 0; font-size: 1.04rem; color: var(--ink-2); }
 @media (max-width: 860px) {
   .home-cols { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .brand-logo { width: 36px; }
+  .brand-logo { width: 32px; }
 }
 
 .eyebrow a { color: inherit; text-decoration: none; }
@@ -308,7 +308,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 @media (max-width: 560px) {
   .masthead-inner { padding: .55rem .9rem; gap: .6rem; }
   .brand { gap: .55rem; min-width: 0; flex: 1 1 auto; }
-  .brand-logo { width: 34px; }
+  .brand-logo { width: 30px; }
   .brand-text { min-width: 0; }
   .brand-title { font-size: 1.12rem; overflow: hidden; text-overflow: ellipsis; }
   .brand-sub { font-size: .56rem; letter-spacing: .1em; overflow: hidden; text-overflow: ellipsis; }

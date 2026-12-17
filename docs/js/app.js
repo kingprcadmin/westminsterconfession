@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "50"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "51"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -1399,7 +1399,7 @@
     if (!window.caches) return Promise.reject(new Error("This browser cannot keep a copy for offline use."));
     var V = DATA_VERSION;
     offlineJob = fetch("/music/files.json?v=" + V).then(function (r) { return r.json(); }).then(function (f) {
-      var site = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/js/music.js?v=" + V, "/manifest.webmanifest", "/img/logo.svg", "/img/prc-emblem.png", "/img/icon-192.png",
+      var site = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/js/music.js?v=" + V, "/manifest.webmanifest", "/img/logo.svg", "/img/abbey.svg", "/img/icon-192.png",
         "/music/tuneInfos.json?v=" + V, "/music/recommendations.json?v=" + V]
         .concat(Object.keys(DOCS).map(function (k) { return "/data/" + DOCS[k].file + ".json?v=" + V; }))
         .concat(["harmony", "psalter", "gebbie", "murray-minority-report"].map(function (d) { return "/data/" + d + ".json?v=" + V; }))
