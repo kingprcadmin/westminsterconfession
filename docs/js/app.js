@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "38"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "39"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -710,6 +710,15 @@
           for (var verse = 1; verse <= spans[last][1]; verse++) {
             for (var k = 0; k <= last; k++) if (spans[k][0] <= verse && verse <= spans[k][1]) { cells.push('<button type="button" data-k="' + k + '">' + verse + "</button>"); break; }
           }
+          // Psalm 119 is chosen by its Hebrew letters, eight verses each.
+          var HEB = ["Aleph", "Beth", "Gimel", "Daleth", "He", "Vau", "Zain", "Cheth", "Teth", "Jod", "Caph", "Lamed", "Mem", "Nun", "Samech", "Ain", "Pe", "Tzaddi", "Koph", "Resh", "Schin", "Tau"];
+          var secs = null;
+          if (n === 119) {
+            var at = function (verse) { for (var k = 0; k <= last; k++) if (spans[k][0] <= verse && verse <= spans[k][1]) return k; return last; };
+            secs = HEB.map(function (h, j) { return { name: h, a: j * 8 + 1, z: j * 8 + 8, from: at(j * 8 + 1), to: at(j * 8 + 8) }; });
+            cells = secs.map(function (x, j) { return '<button type="button" class="heb" data-sec="' + j + '">' + x.name + " <small>" + x.a + "–" + x.z + "</small></button>"; });
+            grid.classList.add("pv-heb");
+          }
           grid.innerHTML = cells.join("");
           var picking = "begin";
           var fam = PM.metreType[psalm.metre];
@@ -728,6 +737,7 @@
           var sync = function () {
             tuneSel.value = st.tune || "";
             grid.querySelectorAll("button").forEach(function (b) {
+              if (secs) { var x = secs[+b.getAttribute("data-sec")]; b.classList.toggle("end", x.from >= st.from && x.to <= st.to && !(st.from === 0 && st.to === last)); return; }
               var k = +b.getAttribute("data-k");
               b.classList.toggle("in", k >= st.from && k <= st.to);
               b.classList.toggle("end", k === st.from || k === st.to);
@@ -735,7 +745,11 @@
             var whole = st.from === 0 && st.to === last;
             var a = label(psalm.stanzaFromNames[st.from]), z = label(psalm.stanzaToNames[st.to]);
             vlabel.textContent = whole ? "All" : a === z ? a : a + "–" + z;
-            vhint.textContent = !vbox.open ? "Change" : picking === "end" ? "Tap where to end" : "Tap where to begin";
+            if (secs && !whole) {
+              var on = secs.filter(function (x) { return x.from >= st.from && x.to <= st.to; });
+              if (on.length) vlabel.textContent = on[0].name + (on.length > 1 ? "–" + on[on.length - 1].name : "") + " (" + on[0].a + "–" + on[on.length - 1].z + ")";
+            }
+            vhint.textContent = !vbox.open ? "Change" : secs ? "Choose a section" : picking === "end" ? "Tap where to end" : "Tap where to begin";
             var m = myTune(n, i), same = m && st.tune && m.tune === st.tune && m.from === st.from && m.to === st.to;
             mineBtn.hidden = !st.tune;
             mineBtn.classList.toggle("on", !!same);
@@ -749,6 +763,11 @@
             else if (panel.redraw) panel.redraw();
           };
           grid.addEventListener("click", function (e) {
+            var hb = e.target.closest("button[data-sec]");
+            if (hb) {
+              var x = secs[+hb.getAttribute("data-sec")];
+              st.from = x.from; st.to = x.to; vbox.open = false; touched = true; show(); return;
+            }
             var b = e.target.closest("button[data-k]"); if (!b) return;
             var k = +b.getAttribute("data-k");
             if (picking === "end" && k >= st.from) { st.to = k; picking = "begin"; vbox.open = false; }
