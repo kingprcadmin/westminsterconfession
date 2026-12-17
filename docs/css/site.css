@@ -786,3 +786,5 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 .in-app body.music-full .full-host .music-btns button.m-exit { grid-column: 1; grid-row: 4; justify-self: start; }
 .in-app body.music-full .full-host .score { grid-column: 2; grid-row: 1 / -1; }
 .in-app body.music-full .full-host .music-panel.blocks .m-blocks { grid-column: 3; grid-row: 1 / -1; align-self: center; }
+/* Exit sits just under Play */
+.in-app body.music-full .full-host .music-btns button.m-exit { grid-row: 3; align-self: start; margin-top: .5rem; }
