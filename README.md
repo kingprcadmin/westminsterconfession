@@ -16,4 +16,6 @@ Before pushing a change, run `tools/bump-version.sh`. Open pages check `docs/ver
 
 Each page has its own address (for example `/confession/ch21/` or `/psalter/23/`). `tools/build_pages.py` writes a small file for every address with its title, description and text, plus `sitemap.xml`, `robots.txt` and `404.html`; `tools/bump-version.sh` runs it. `docs/sw.js` keeps the site and its texts on the device so it works offline.
 
+Psalter pages can show each psalm set to music, with the words under the notes, a verse range, playback and a Print button for bulletins. The music comes from the Integrated Psalter App (alpha.psalterapp.com) by Jonathan Levi, used with permission: `docs/music/` holds his psalm and tune files, and `docs/js/music.js` holds his lyric-fitting code together with the abcjs engraving library (MIT licence). Tune suggestions for each psalm are the `tunes`/`tuneIds` fields in `docs/data/psalter.json`.
+
 `psalm-links.md` lists the metrical psalms linked to each head of doctrine, for review.

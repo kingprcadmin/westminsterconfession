@@ -1,10 +1,10 @@
 // Keeps the site and all its texts on the device so it works without a connection.
-var V = "16";
+var V = "17";
 var CACHE = "wh-" + V;
 var DATA = ["wcf", "lc", "sc", "harmony", "psalter", "form-of-government", "directory-publick-worship",
   "directory-family-worship", "sum-of-saving-knowledge", "gebbie", "murray-minority-report"];
 var PRECACHE = ["/", "/css/site.css?v=" + V, "/js/app.js?v=" + V, "/img/prc-emblem.png", "/img/logo.svg",
-  "/manifest.webmanifest", "/img/icon-192.png"].concat(DATA.map(function (d) { return "/data/" + d + ".json?v=" + V; }));
+  "/manifest.webmanifest", "/img/icon-192.png", "/js/music.js?v=" + V, "/music/tuneInfos.json?v=" + V].concat(DATA.map(function (d) { return "/data/" + d + ".json?v=" + V; }));
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(PRECACHE); }).then(function () { return self.skipWaiting(); }));

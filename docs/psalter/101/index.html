@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 101</h1><p>Common Metre (8.6.8.6)</p><p>1 I mercy will and judgment sing, / Lord, I will sing to thee.</p><p>2 With wisdom in a perfect way / shall my behavior be. / O when, in kindness unto me, / wilt thou be pleased to come? / I with a perfect heart will walk / within my house at home.</p><p>3 I will endure no wicked thing / before mine eyes to be: / I hate their work that turn aside, / it shall not cleave to me.</p><p>4 A stubborn and a froward heart / depart quite from me shall; / A person giv’n to wickedness / I will not know at all.</p><p>5 I’ll cut him off that slandereth / his neighbor privily: / The haughty heart I will not bear, / nor him that looketh high.</p><p>6 Upon the faithful of the land / mine eyes shall be, that they / May dwell with me: he shall me serve / that walks in perfect way.</p><p>7 Who of deceit a worker is / in my house shall not dwell; / And in my presence shall he not / remain that lies doth tell.</p><p>8 Yea, all the wicked of the land / early destroy will I; / All from God’s city to cut off / that work iniquity.</p></article>
+  <article class="prerender"><h1>Psalm 101</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 I mercy will and judgment sing, / Lord, I will sing to thee.</p><p>2 With wisdom in a perfect way / shall my behavior be. / O when, in kindness unto me, / wilt thou be pleased to come? / I with a perfect heart will walk / within my house at home.</p><p>3 I will endure no wicked thing / before mine eyes to be: / I hate their work that turn aside, / it shall not cleave to me.</p><p>4 A stubborn and a froward heart / depart quite from me shall; / A person giv’n to wickedness / I will not know at all.</p><p>5 I’ll cut him off that slandereth / his neighbor privily: / The haughty heart I will not bear, / nor him that looketh high.</p><p>6 Upon the faithful of the land / mine eyes shall be, that they / May dwell with me: he shall me serve / that walks in perfect way.</p><p>7 Who of deceit a worker is / in my house shall not dwell; / And in my presence shall he not / remain that lies doth tell.</p><p>8 Yea, all the wicked of the land / early destroy will I; / All from God’s city to cut off / that work iniquity.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

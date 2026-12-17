@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 87</h1><p>Common Metre (8.6.8.6)</p><p>1 Upon the hills of holiness / he his foundation sets.</p><p>2 God, more than Jacob’s dwellings all, / delights in Zion’s gates.</p><p>3 Things glorious are said of thee, / thou city of the Lord.</p><p>4 Rahab and Babel I, to those / that know me, will record: / Behold ev’n Tyrus, and with it / the land of Palestine, / And likewise Ethiopia; / this man was born therein.</p><p>5 And it of Zion shall be said, / This man and that man there / Was born; and he that is most High / himself shall stablish her.</p><p>6 When God the people writes, he’ll count / that this man born was there.</p><p>7 There be that sing and play; and all / my well-springs in thee are.</p></article>
+  <article class="prerender"><h1>Psalm 87</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 Upon the hills of holiness / he his foundation sets.</p><p>2 God, more than Jacob’s dwellings all, / delights in Zion’s gates.</p><p>3 Things glorious are said of thee, / thou city of the Lord.</p><p>4 Rahab and Babel I, to those / that know me, will record: / Behold ev’n Tyrus, and with it / the land of Palestine, / And likewise Ethiopia; / this man was born therein.</p><p>5 And it of Zion shall be said, / This man and that man there / Was born; and he that is most High / himself shall stablish her.</p><p>6 When God the people writes, he’ll count / that this man born was there.</p><p>7 There be that sing and play; and all / my well-springs in thee are.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

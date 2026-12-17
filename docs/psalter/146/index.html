@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 146</h1><p>Common Metre (8.6.8.6)</p><p>1 Praise God. The Lord praise, O my soul.</p><p>2 I’ll praise God while I live; / While I have being to my God / in songs I’ll praises give.</p><p>3 Trust not in princes, nor man’s son, / in whom there is no stay:</p><p>4 His breath departs, to’s earth he turns; / that day his thoughts decay.</p><p>5 O happy is that man and blest, / whom Jacob’s God doth aid; / Whose hope upon the Lord doth rest, / and on his God is stayed:</p><p>6 Who made the earth and heavens high, / who made the swelling deep, / And all that is within the same; / who truth doth ever keep:</p><p>7 Who righteous judgment executes / for those oppressed that be, / Who to the hungry giveth food; / God sets the pris’ners free.</p><p>8 The Lord doth give the blind their sight, / the bowed down doth raise: / The Lord doth dearly love all those / that walk in upright ways.</p><p>9 The stranger’s shield, the widow’s stay, / the orphan’s help, is he: / But yet by him the wicked’s way / turned upside down shall be.</p><p>10 The Lord shall reign for evermore: / thy God, O Zion, he / Reigns to all generations. / Praise to the Lord give ye.</p></article>
+  <article class="prerender"><h1>Psalm 146</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 Praise God. The Lord praise, O my soul.</p><p>2 I’ll praise God while I live; / While I have being to my God / in songs I’ll praises give.</p><p>3 Trust not in princes, nor man’s son, / in whom there is no stay:</p><p>4 His breath departs, to’s earth he turns; / that day his thoughts decay.</p><p>5 O happy is that man and blest, / whom Jacob’s God doth aid; / Whose hope upon the Lord doth rest, / and on his God is stayed:</p><p>6 Who made the earth and heavens high, / who made the swelling deep, / And all that is within the same; / who truth doth ever keep:</p><p>7 Who righteous judgment executes / for those oppressed that be, / Who to the hungry giveth food; / God sets the pris’ners free.</p><p>8 The Lord doth give the blind their sight, / the bowed down doth raise: / The Lord doth dearly love all those / that walk in upright ways.</p><p>9 The stranger’s shield, the widow’s stay, / the orphan’s help, is he: / But yet by him the wicked’s way / turned upside down shall be.</p><p>10 The Lord shall reign for evermore: / thy God, O Zion, he / Reigns to all generations. / Praise to the Lord give ye.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

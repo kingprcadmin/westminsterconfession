@@ -314,3 +314,50 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   .doc-proofs .seg { display: flex; width: 100%; border-radius: 14px; }
   .doc-proofs .seg button { flex: 1 1 0; padding: .5rem .3rem; font-size: .9rem; border-radius: 11px; }
 }
+
+/* Psalm music */
+@page { margin: 0.5in; }
+.tune-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: -.4rem 0 1rem; font-family: var(--sans); font-size: .78rem; }
+.tune-bar-label { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-right: .2rem; }
+.tune-chip { font: inherit; color: var(--accent); background: var(--card); border: 1px solid var(--rule-2); border-radius: 999px; padding: .22rem .7rem; cursor: pointer; }
+.tune-chip:hover { background: var(--accent-soft); border-color: var(--accent-2); }
+.tune-chip.on { background: var(--accent); color: #fff; border-color: #d4b26a; }
+.tune-more { color: var(--navy); border-style: dashed; }
+.tune-more:hover { background: var(--navy-soft); border-color: var(--navy); }
+.music-panel { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .9rem 1rem .7rem; margin: 0 0 1.4rem; }
+.music-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; font-family: var(--sans); font-size: .8rem; color: var(--ink-2); padding-bottom: .7rem; border-bottom: 1px solid var(--rule); }
+.music-tools label { display: inline-flex; align-items: center; gap: .4rem; }
+.music-tools select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 4px; padding: .25rem .35rem; max-width: 15rem; }
+.music-btns { display: inline-flex; gap: .4rem; margin-left: auto; }
+.music-btns button { font: inherit; border: 1px solid var(--rule-2); background: var(--paper); color: var(--ink-2); border-radius: 4px; padding: .3rem .8rem; cursor: pointer; }
+.music-btns button:hover { border-color: var(--navy); color: var(--navy); }
+.music-btns .m-play { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 4.5rem; }
+.music-btns .m-play:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.score { overflow-x: auto; padding: .6rem 0 .2rem; }
+.score svg { display: block; width: 100%; height: auto; fill: var(--ink); color: var(--ink); }
+.score svg path, .score svg text { fill: inherit; }
+.score svg .abcjs-composer, .score svg .abcjs-meta-top { fill: var(--ink-2); }
+.score svg .abcjs-title, .score svg .abcjs-subtitle { fill: var(--accent); }
+.score svg .playing, .score svg .playing path { fill: var(--accent-2); }
+.music-loading { font-family: var(--sans); font-size: .82rem; color: var(--ink-3); margin: .6rem 0; }
+.music-credit { font-family: var(--sans); font-size: .7rem; color: var(--ink-3); margin: .4rem 0 0; }
+.music-credit a { color: var(--ink-2); }
+@media (max-width: 700px) {
+  .music-btns { margin-left: 0; width: 100%; }
+  .music-btns button { flex: 1; }
+  .music-tools select { max-width: 11rem; }
+}
+@media print {
+  body.printing-music .page-head, body.printing-music .psalm-index, body.printing-music .psalm-page > h2,
+  body.printing-music .psalm-uses, body.printing-music .psalm-nav, body.printing-music .psalm-version:not(.print-host),
+  body.printing-music .print-host > :not(.music-panel), body.printing-music .music-tools { display: none !important; }
+  body.printing-music .psalm-version.print-host { margin: 0; padding: 0; border: 0; }
+  body.printing-music .psalm-page, body.printing-music .psalter-layout { border: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
+  body.printing-music { background: #fff; }
+  body.printing-music .music-panel { border: 0; padding: 0; margin: 0; background: none; }
+  body.printing-music .score { overflow: visible; padding: 0; }
+  body.printing-music .score svg { min-width: 0; fill: #000; }
+  body.printing-music .score svg * { fill: #000 !important; }
+  body.printing-music main { padding: 0; margin: 0; max-width: none; }
+  body.printing-music .music-credit { font-size: 7pt; }
+}

@@ -148,7 +148,7 @@ for p in psalter:
         if v.get("label"):
             body += "<h2>%s</h2>" % e(v["label"])
         if v.get("meter"):
-            body += "<p>%s</p>" % e(v["meter"])
+            body += "<p>%s%s</p>" % (e(v["meter"]), (" · Tunes: " + e(", ".join(v["tunes"]))) if v.get("tunes") else "")
         body += "".join("<p>%d %s</p>" % (x["n"], e(" / ".join(x["lines"]))) for x in v["verses"])
     first = " ".join(p["versions"][0]["verses"][0]["lines"])
     page("/psalter/%d/" % n, "Psalm %d — 1650 Scottish Metrical Psalter" % n, clip("Psalm %d (1650 metrical): %s" % (n, first)), body)

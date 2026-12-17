@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "16"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "17"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -521,7 +521,7 @@
       var ps = psalter[n - 1];
       var grid = '<div class="psalm-grid">' + psalter.map(function (p) { return '<a href="/psalter/' + p.number + '"' + (p.number === n ? ' class="current" aria-current="page"' : "") + ">" + p.number + "</a>"; }).join("") + "</div>";
       var versions = ps.versions.map(function (v, i) {
-        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + (v.tunes && v.tunes.length ? ' · Suggested tunes: ' + v.tunes.map(esc).join(", ") : "") + "</p>" : "") + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
+        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + "</p>" : "") + tuneBarHtml(v, i) + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
       }).join("");
       var uses = idx.psalm[n] ? '<div class="psalm-uses"><strong>Sung in the harmony with:</strong> ' + idx.psalm[n].map(function (r) { return '<a href="/harmony/' + esc(r.id) + '">' + esc(r.title) + "</a>"; }).join("") + "</div>" : "";
       var prev = n > 1 ? '<a href="/psalter/' + (n - 1) + '">← Psalm ' + (n - 1) + "</a>" : "<span></span>";
@@ -529,9 +529,185 @@
       app.innerHTML = '<div class="page-head"><p class="eyebrow">The Psalms of David in Metre · 1650</p><h1>The Scottish Psalter</h1><p class="lede">Allowed by the General Assembly of the Kirk of Scotland, and appointed to be sung in congregations and families.</p></div>' +
         '<div class="psalter-layout"><nav class="psalm-index" aria-label="Psalms">' + grid + "</nav>" +
         '<article class="psalm-page psalm no-reftag"><h2 style="margin-top:0">Psalm ' + n + "</h2>" + versions + uses + '<div class="psalm-nav">' + prev + next + "</div></article></div>";
+      bindMusic(ps, n);
       if (window.scrollY > 300) window.scrollTo(0, 0);
     });
   }
+
+  // ---------- Psalm music (Integrated Psalter App, by Jonathan Levi) ----------
+  var MUSIC_CREDIT = 'Music from the <a href="https://alpha.psalterapp.com/" rel="noopener">Integrated Psalter App</a> by Jonathan Levi, used with permission.';
+  var musicLib = null, musicFiles = {}, player = null;
+  function musicEngine() {
+    if (!musicLib) musicLib = new Promise(function (ok, no) {
+      var s = document.createElement("script");
+      s.src = "/js/music.js?v=" + DATA_VERSION;
+      s.onload = function () { ok(window.PsalmMusic); };
+      s.onerror = function () { musicLib = null; no(new Error("music engine")); };
+      document.head.appendChild(s);
+    });
+    return musicLib;
+  }
+  function musicJson(path) {
+    if (!musicFiles[path]) musicFiles[path] = fetch("/music/" + path + ".json?v=" + DATA_VERSION).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).catch(function (e) { delete musicFiles[path]; throw e; });
+    return musicFiles[path];
+  }
+  function tuneLabel(name) {
+    return name.replace(/\s*<FCC>/, "").replace(/\s*<([^>]*)>/, " ($1)").replace(/\|/g, " / ");
+  }
+  function tuneBarHtml(v, i) {
+    if (!v.music || !v.tuneIds || !v.tuneIds.length) return "";
+    return '<div class="tune-bar"><span class="tune-bar-label">Sing to</span>' + v.tuneIds.map(function (id, k) {
+      return '<button type="button" class="tune-chip" data-v="' + i + '" data-tune="' + esc(id) + '" data-name="' + esc(v.tunes[k]) + '">' + esc(v.tunes[k]) + "</button>";
+    }).join("") + '<button type="button" class="tune-chip tune-more" data-v="' + i + '">Other tunes…</button></div>' +
+      '<div class="music-panel" data-v="' + i + '" hidden></div>';
+  }
+  function stopMusic() {
+    if (!player) return;
+    try { player.synth.stop(); } catch (e) {}
+    try { player.timer.stop(); } catch (e) {}
+    if (player.btn) player.btn.textContent = "Play";
+    player.el.querySelectorAll(".playing").forEach(function (x) { x.classList.remove("playing"); });
+    player = null;
+  }
+  function bindMusic(ps, n) {
+    app.querySelectorAll(".tune-chip").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = +b.getAttribute("data-v"), v = ps.versions[i];
+        var panel = app.querySelector('.music-panel[data-v="' + i + '"]');
+        var id = b.getAttribute("data-tune") || (panel.state && panel.state.tune) || v.tuneIds[0];
+        app.querySelectorAll('.tune-chip[data-v="' + i + '"]').forEach(function (c) { c.classList.toggle("on", c === b); });
+        openMusic(panel, ps, n, v, id, b.classList.contains("tune-more"));
+      });
+    });
+  }
+  function openMusic(panel, ps, n, v, tuneId, focusPicker) {
+    stopMusic();
+    panel.hidden = false;
+    var st = panel.state || (panel.state = { from: 0, to: null });
+    st.tune = tuneId;
+    if (!panel.firstChild) panel.innerHTML = '<p class="music-loading">Loading the music…</p>';
+    Promise.all([musicEngine(), musicJson("psalms/" + v.music), musicJson("tuneInfos")]).then(function (r) {
+      var PM = r[0], psalm = r[1], infos = r[2];
+      if (st.to === null) st.to = Math.min(psalm.stanzas.length - 1, 5);
+      var fam = PM.metreType[psalm.metre];
+      var others = Object.keys(infos).filter(function (k) { return PM.metreType[infos[k].metre] === fam && v.tuneIds.indexOf(k) < 0; })
+        .sort(function (a, b) { return tuneLabel(infos[a].name).localeCompare(tuneLabel(infos[b].name)); });
+      var opt = function (k, label) { return '<option value="' + esc(k) + '"' + (k === st.tune ? " selected" : "") + ">" + esc(label) + "</option>"; };
+      var stanzaOpts = function (names, sel) { return names.map(function (nm, k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(nm.replace(/b$/, "½").replace(/a$/, "")) + "</option>"; }).join(""); };
+      panel.innerHTML =
+        '<div class="music-tools">' +
+          '<label>Tune <select class="m-tune"><optgroup label="Suggested">' + v.tuneIds.map(function (k, j) { return opt(k, v.tunes[j]); }).join("") + "</optgroup>" +
+            (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
+          '<label>Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
+          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-close" aria-label="Close the music">Close</button></span>' +
+        "</div>" +
+        '<div class="score" role="img" aria-label="Music for Psalm ' + n + '"><p class="music-loading">Loading the music…</p></div>' +
+        '<p class="music-credit">' + MUSIC_CREDIT + "</p>";
+      if (focusPicker) panel.querySelector(".m-tune").focus();
+      var redraw = function () { stopMusic(); return drawScore(panel, PM, psalm, infos, ps, n, v); };
+      panel.redraw = redraw;
+      panel.wideDraw = function () { stopMusic(); return drawScore(panel, PM, psalm, infos, ps, n, v, true); };
+      panel.querySelector(".m-tune").addEventListener("change", function (e) {
+        st.tune = e.target.value;
+        app.querySelectorAll('.tune-chip[data-v="' + panel.getAttribute("data-v") + '"]').forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-tune") === st.tune); });
+        redraw();
+      });
+      panel.querySelector(".m-from").addEventListener("change", function (e) { st.from = +e.target.value; if (st.to < st.from) { st.to = st.from; panel.querySelector(".m-to").value = st.to; } redraw(); });
+      panel.querySelector(".m-to").addEventListener("change", function (e) { st.to = +e.target.value; if (st.from > st.to) { st.from = st.to; panel.querySelector(".m-from").value = st.from; } redraw(); });
+      panel.querySelector(".m-close").addEventListener("click", function () {
+        stopMusic(); panel.hidden = true;
+        app.querySelectorAll('.tune-chip[data-v="' + panel.getAttribute("data-v") + '"]').forEach(function (c) { c.classList.remove("on"); });
+      });
+      panel.querySelector(".m-print").addEventListener("click", function () { printMusic(panel); });
+      panel.querySelector(".m-play").addEventListener("click", function (e) { togglePlay(panel, e.target); });
+      redraw();
+    }).catch(function () {
+      panel.innerHTML = '<p class="music-loading">The music could not be loaded. Check your connection and try again.</p>';
+    });
+  }
+  function drawScore(panel, PM, psalm, infos, ps, n, v, wide) {
+    var st = panel.state, box = panel.querySelector(".score");
+    var narrow = !wide && box.clientWidth > 0 && box.clientWidth < 560;
+    panel.narrow = narrow;
+    var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('16px "EB Garamond"'), document.fonts.load('italic 16px "EB Garamond"'), document.fonts.load('12px Inter')]).catch(function () {}) : Promise.resolve();
+    return Promise.all([musicJson("tunes/" + st.tune), fonts]).then(function (r) {
+      if (panel.state.tune !== st.tune) return;
+      var tune = JSON.parse(JSON.stringify(r[0]));
+      var k = v.tuneIds.indexOf(st.tune);
+      tune.title = k >= 0 ? v.tunes[k] : tuneLabel(infos[st.tune].name);
+      var p = JSON.parse(JSON.stringify(psalm));
+      p.stanzaFrom = st.from; p.stanzaTo = st.to;
+      var title = "Psalm " + n + (ps.versions.length > 1 ? " (" + (v.label || "Version " + (+panel.getAttribute("data-v") + 1)) + ")" : "");
+      var abc = PM.buildAbc(tune, p, title, {});
+      abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" 15\n%%annotationfont "EB Garamond" 14\n');
+      var vis = null;
+      var notes = Math.max.apply(null, tune.systems.map(function (sy) { return (String(sy.s).replace(/![^!]*!/g, "").match(/[A-Ga-g]/g) || []).length; }));
+      var svg = PM.renderAbc(abc, narrow ? { staffWidth: 380, abcjsRender: { wrap: { minSpacing: 1.4, maxSpacing: 2.6, preferredMeasuresPerLine: 4 } }, visualObjOut: function (o) { vis = o; } } : { staffWidth: Math.min(1400, Math.max(820, notes * 60)), visualObjOut: function (o) { vis = o; } });
+      var w = +svg.getAttribute("width"), h = +svg.getAttribute("height");
+      if (w && h) { svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.removeAttribute("width"); svg.removeAttribute("height"); }
+      svg.setAttribute("aria-hidden", "true");
+      box.innerHTML = ""; box.appendChild(svg);
+      panel.visual = vis;
+    }).catch(function () { box.innerHTML = '<p class="music-loading">This tune could not be loaded.</p>'; });
+  }
+  function togglePlay(panel, btn) {
+    if (player && player.panel === panel) { stopMusic(); return; }
+    stopMusic();
+    var ABCJS = window.ABCJS;
+    if (!panel.visual || !ABCJS || !ABCJS.synth.supportsAudio()) { btn.textContent = "Audio unavailable"; return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AC(); ctx.resume();
+    var el = panel.querySelector(".score");
+    var lit = [];
+    var timer = new ABCJS.TimingCallbacks(panel.visual, {
+      eventCallback: function (ev) {
+        lit.forEach(function (x) { x.classList.remove("playing"); }); lit = [];
+        if (!ev) { stopMusic(); return; }
+        (ev.elements || []).forEach(function (g) { g.forEach(function (x) { if (x.tagName !== "text") { x.classList.add("playing"); lit.push(x); } }); });
+      }
+    });
+    var synth = new ABCJS.synth.CreateSynth();
+    player = { panel: panel, el: el, synth: synth, timer: timer, btn: btn };
+    btn.textContent = "Loading…";
+    synth.init({ visualObj: panel.visual, audioContext: ctx, millisecondsPerMeasure: panel.visual.millisecondsPerMeasure(), options: { program: 19 } })
+      .then(function () { return synth.prime(); })
+      .then(function () {
+        if (!player || player.synth !== synth) return;
+        btn.textContent = "Stop"; synth.start(); timer.start();
+      }).catch(function () { if (player && player.synth === synth) { stopMusic(); btn.textContent = "Audio unavailable"; } });
+  }
+  function printMusic(panel) {
+    stopMusic();
+    var host = panel.closest(".psalm-version");
+    var wasNarrow = panel.narrow;
+    var done = function () {
+      window.removeEventListener("afterprint", done);
+      document.body.classList.remove("printing-music");
+      host.classList.remove("print-host");
+      if (wasNarrow && panel.redraw) panel.redraw();
+    };
+    // Print the full-width layout even from a phone.
+    (wasNarrow && panel.wideDraw ? panel.wideDraw() : Promise.resolve()).then(function () {
+      document.body.classList.add("printing-music");
+      host.classList.add("print-host");
+      window.addEventListener("afterprint", done);
+      window.print();
+    });
+  }
+  var musicResize = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(musicResize);
+    musicResize = setTimeout(function () {
+      if (document.body.classList.contains("printing-music")) return;
+      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) {
+        var box = p.querySelector(".score");
+        if (p.redraw && box && (box.clientWidth < 560) !== !!p.narrow) p.redraw();
+      });
+    }, 250);
+  });
 
   // ---------- Essays ----------
   function renderEssay(key) {
@@ -632,7 +808,7 @@
     app.innerHTML = '<div class="prose"><p class="eyebrow">About</p><h1>About this Harmony</h1>' +
       "<p>This site sets the documents of the Westminster Assembly side by side under each head of doctrine. Use the toggle on the Harmony page to read the Confession of Faith alone, the Confession with the Larger and Shorter Catechisms, or all of the Standards together, which adds the Form of Presbyterial Church Government, the Directory for the Publick Worship of God, the Directory for Family Worship, and the Sum of Saving Knowledge.</p>" +
       "<p>The footnote numbers in the Confession and Catechisms open their Scripture proofs. Every reference is linked through Logos Reftagger to the King James Version: hover a reference to read the passage.</p>" +
-      "<p>Each head of doctrine also points to psalms from the Scottish metrical Psalter of 1650 that sing the same truth. The whole Psalter can be read on its own under <a href=\"/psalter\">Psalter</a>.</p>" +
+      "<p>Each head of doctrine also points to psalms from the Scottish metrical Psalter of 1650 that sing the same truth. The whole Psalter can be read on its own under <a href=\"/psalter\">Psalter</a>. Each psalm can be shown set to music, with its words under the notes, using the <a href=\"https://alpha.psalterapp.com/\" rel=\"noopener\">Integrated Psalter App</a> by Jonathan Levi, used with permission.</p>" +
       "<h2>Further reading</h2><p><a href=\"/essay/gebbie\">Experimental Religion</a> reproduces an essay by Douglas Gebbie, and <a href=\"/essay/murray\">Psalmody</a> reproduces the Minority Report of John Murray and William Young to the Fourteenth General Assembly of the Orthodox Presbyterian Church (1947). Both appear with permission.</p>" +
       "<h2>For the Church</h2>" + PRC_NOTE + "</div>";
   }
@@ -656,6 +832,7 @@
   }
   var lastView = null;
   function go() {
+    stopMusic();
     var p = route();
     var view = p[0];
     document.querySelectorAll(".primary-nav [data-nav]").forEach(function (a) {

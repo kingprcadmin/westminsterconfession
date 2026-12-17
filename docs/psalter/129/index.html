@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 129</h1><p>Common Metre (8.6.8.6)</p><p>1 Oft did they vex me from my youth, / may Isr’el now declare;</p><p>2 Oft did they vex me from my youth, / yet not victorious were.</p><p>3 The plowers plowed upon my back; / they long their furrows drew.</p><p>4 The righteous Lord did cut the cords / of the ungodly crew.</p><p>5 Let Zion’s haters all be turned / back with confusion.</p><p>6 As grass on houses’ tops be they, / which fades ere it be grown:</p><p>7 Whereof enough to fill his hand / the mower cannot find; / Nor can the man his bosom fill, / whose work is sheaves to bind.</p><p>8 Neither say they who do go by, / God’s blessing on you rest: / We in the name of God the Lord / do wish you to be blest.</p></article>
+  <article class="prerender"><h1>Psalm 129</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 Oft did they vex me from my youth, / may Isr’el now declare;</p><p>2 Oft did they vex me from my youth, / yet not victorious were.</p><p>3 The plowers plowed upon my back; / they long their furrows drew.</p><p>4 The righteous Lord did cut the cords / of the ungodly crew.</p><p>5 Let Zion’s haters all be turned / back with confusion.</p><p>6 As grass on houses’ tops be they, / which fades ere it be grown:</p><p>7 Whereof enough to fill his hand / the mower cannot find; / Nor can the man his bosom fill, / whose work is sheaves to bind.</p><p>8 Neither say they who do go by, / God’s blessing on you rest: / We in the name of God the Lord / do wish you to be blest.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 137</h1><p>Common Metre (8.6.8.6)</p><p>1 By Babel’s streams we sat and wept, / when Zion we thought on.</p><p>2 In midst thereof we hanged our harps / the willow-trees upon.</p><p>3 For there a song required they, / who did us captive bring: / Our spoilers called for mirth, and said, / A song of Zion sing.</p><p>4 O how the Lord’s song shall we sing / within a foreign land?</p><p>5 If thee, Jerus’lem, I forget, / skill part from my right hand.</p><p>6 My tongue to my mouth’s roof let cleave, / if I do thee forget, / Jerusalem, and thee above / my chief joy do not set.</p><p>7 Remember Edom’s children, Lord, / who in Jerus’lems day, / Ev’n unto its foundation, / Raze, raze it quite, did say.</p><p>8 O daughter thou of Babylon, / near to destruction; / Blessed shall he be that thee rewards, / as thou to us hast done.</p><p>9 Yea, happy surely shall he be / thy tender little ones / Who shall lay hold upon, and them / shall dash against the stones.</p></article>
+  <article class="prerender"><h1>Psalm 137</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 By Babel’s streams we sat and wept, / when Zion we thought on.</p><p>2 In midst thereof we hanged our harps / the willow-trees upon.</p><p>3 For there a song required they, / who did us captive bring: / Our spoilers called for mirth, and said, / A song of Zion sing.</p><p>4 O how the Lord’s song shall we sing / within a foreign land?</p><p>5 If thee, Jerus’lem, I forget, / skill part from my right hand.</p><p>6 My tongue to my mouth’s roof let cleave, / if I do thee forget, / Jerusalem, and thee above / my chief joy do not set.</p><p>7 Remember Edom’s children, Lord, / who in Jerus’lems day, / Ev’n unto its foundation, / Raze, raze it quite, did say.</p><p>8 O daughter thou of Babylon, / near to destruction; / Blessed shall he be that thee rewards, / as thou to us hast done.</p><p>9 Yea, happy surely shall he be / thy tender little ones / Who shall lay hold upon, and them / shall dash against the stones.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

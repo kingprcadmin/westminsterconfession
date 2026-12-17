@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 63</h1><p>Common Metre (8.6.8.6)</p><p>1 Lord, thee my God, I’ll early seek: / my soul doth thirst for thee; / My flesh longs in a dry parched land, / wherein no waters be:</p><p>2 That I thy power may behold, / and brightness of thy face, / As I have seen thee heretofore / within thy holy place.</p><p>3 Since better is thy love than life, / my lips thee praise shall give.</p><p>4 I in thy name will lift my hands, / and bless thee while I live.</p><p>5 Ev’n as with marrow and with fat / my soul shall filled be; / Then shall my mouth with joyful lips / sing praises unto thee:</p><p>6 When I do thee upon my bed / remember with delight, / And when on thee I meditate / in watches of the night.</p><p>7 In shadow of thy wings I’ll joy; / for thou mine help hast been.</p><p>8 My soul thee follows hard; and me / thy right hand doth sustain.</p><p>9 Who seek my soul to spill shall sink / down to earth’s lowest room.</p><p>10 They by the sword shall be cut off, / and foxes’ prey become.</p><p>11 Yet shall the king in God rejoice, / and each one glory shall / That swear by him: but stopped shall be / the mouth of liars all.</p></article>
+  <article class="prerender"><h1>Psalm 63</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 Lord, thee my God, I’ll early seek: / my soul doth thirst for thee; / My flesh longs in a dry parched land, / wherein no waters be:</p><p>2 That I thy power may behold, / and brightness of thy face, / As I have seen thee heretofore / within thy holy place.</p><p>3 Since better is thy love than life, / my lips thee praise shall give.</p><p>4 I in thy name will lift my hands, / and bless thee while I live.</p><p>5 Ev’n as with marrow and with fat / my soul shall filled be; / Then shall my mouth with joyful lips / sing praises unto thee:</p><p>6 When I do thee upon my bed / remember with delight, / And when on thee I meditate / in watches of the night.</p><p>7 In shadow of thy wings I’ll joy; / for thou mine help hast been.</p><p>8 My soul thee follows hard; and me / thy right hand doth sustain.</p><p>9 Who seek my soul to spill shall sink / down to earth’s lowest room.</p><p>10 They by the sword shall be cut off, / and foxes’ prey become.</p><p>11 Yet shall the king in God rejoice, / and each one glory shall / That swear by him: but stopped shall be / the mouth of liars all.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

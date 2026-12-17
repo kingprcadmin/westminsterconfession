@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 130</h1><p>Common Metre (8.6.8.6)</p><p>1 Lord, from the depths to thee I cried.</p><p>2 My voice, Lord, do thou hear: / Unto my supplication’s voice / give an attentive ear.</p><p>3 Lord, who shall stand, if thou, O Lord, / should’st mark iniquity?</p><p>4 But yet with thee forgiveness is, / that feared thou mayest be.</p><p>5 I wait for God, my soul doth wait, / my hope is in his word.</p><p>6 More than they that for morning watch, / my soul waits for the Lord; / I say, more than they that do watch / the morning light to see.</p><p>7 Let Israel hope in the Lord, / for with him mercies be; / And plenteous redemption / is ever found with him.</p><p>8 And from all his iniquities / he Isr’el shall redeem.</p></article>
+  <article class="prerender"><h1>Psalm 130</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 Lord, from the depths to thee I cried.</p><p>2 My voice, Lord, do thou hear: / Unto my supplication’s voice / give an attentive ear.</p><p>3 Lord, who shall stand, if thou, O Lord, / should’st mark iniquity?</p><p>4 But yet with thee forgiveness is, / that feared thou mayest be.</p><p>5 I wait for God, my soul doth wait, / my hope is in his word.</p><p>6 More than they that for morning watch, / my soul waits for the Lord; / I say, more than they that do watch / the morning light to see.</p><p>7 Let Israel hope in the Lord, / for with him mercies be; / And plenteous redemption / is ever found with him.</p><p>8 And from all his iniquities / he Isr’el shall redeem.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "16";
+    var V = "17";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=16">
+<link rel="stylesheet" href="/css/site.css?v=17">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 1</h1><p>Common Metre (8.6.8.6)</p><p>1 That man hath perfect blessedness, / who walketh not astray / In counsel of ungodly men, / nor stands in sinners’ way, / Nor sitteth in the scorner’s chair:</p><p>2 But placeth his delight / Upon God’s law, and meditates / on his law day and night.</p><p>3 He shall be like a tree that grows / near planted by a river, / Which in his season yields his fruit, / and his leaf fadeth never: / And all he doth shall prosper well</p><p>4 The wicked are not so; / But like they are unto the chaff, / which wind drives to and fro.</p><p>5 In judgment therefore shall not stand / such as ungodly are; / Nor in th’ assembly of the just / shall wicked men appear.</p><p>6 For why? the way of godly men / unto the Lord is known: / Whereas the way of wicked men / shall quite be overthrown.</p></article>
+  <article class="prerender"><h1>Psalm 1</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 That man hath perfect blessedness, / who walketh not astray / In counsel of ungodly men, / nor stands in sinners’ way, / Nor sitteth in the scorner’s chair:</p><p>2 But placeth his delight / Upon God’s law, and meditates / on his law day and night.</p><p>3 He shall be like a tree that grows / near planted by a river, / Which in his season yields his fruit, / and his leaf fadeth never: / And all he doth shall prosper well</p><p>4 The wicked are not so; / But like they are unto the chaff, / which wind drives to and fro.</p><p>5 In judgment therefore shall not stand / such as ungodly are; / Nor in th’ assembly of the just / shall wicked men appear.</p><p>6 For why? the way of godly men / unto the Lord is known: / Whereas the way of wicked men / shall quite be overthrown.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=16"></script>
+<script src="/js/app.js?v=17"></script>
 </body>
 </html>
