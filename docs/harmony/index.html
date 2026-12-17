@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harmony — The Westminster Standards</title>
+<script>
+  // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
+  (function () {
+    var V = "16";
+    if (!window.fetch) return;
+    fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.v === V) return;
+      var k = "wh.reloadedFor";
+      try { if (sessionStorage.getItem(k) === j.v) return; sessionStorage.setItem(k, j.v); } catch (e) { return; }
+      fetch(location.pathname, { cache: "reload" }).then(function () { location.reload(); });
+    }).catch(function () {});
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#5b1f1f">
+<script>document.documentElement.classList.add("js");</script>
+<!-- seo -->
+<link rel="canonical" href="https://confessionalpresbyterian.com/harmony/">
+<meta property="og:title" content="Harmony — The Westminster Standards">
+<meta property="og:description" content="The Westminster Confession, Larger and Shorter Catechisms, Form of Government, Directories and Sum of Saving Knowledge side by side under each head of doctrine, with KJV proofs and the metrical Psalms.">
+<meta property="og:url" content="https://confessionalpresbyterian.com/harmony/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Westminster Standards">
+<meta property="og:image" content="https://confessionalpresbyterian.com/img/icon-512.png">
+<!-- /seo -->
+<meta name="description" content="The Westminster Confession, Larger and Shorter Catechisms, Form of Government, Directories and Sum of Saving Knowledge side by side under each head of doctrine, with KJV proofs and the metrical Psalms.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css?v=16">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="/img/prc-emblem.png" alt="" width="44" height="35">
+      <span class="brand-text">
+        <span class="brand-title">The Westminster Standards</span>
+        <span class="brand-sub">Presbyterian Reformed Church</span>
+      </span>
+    </a>
+    <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary">
+      <a href="/" data-nav="home">Home</a>
+      <a href="/confession/" data-nav="confession">Confession</a>
+      <a href="/harmony/" data-nav="harmony">Harmony</a>
+      <div class="nav-group">
+        <button class="nav-group-btn" aria-expanded="false">Documents</button>
+        <div class="nav-menu">
+          <a href="/doc/wcf/">Confession of Faith</a>
+          <a href="/doc/lc/">Larger Catechism</a>
+          <a href="/doc/sc/">Shorter Catechism</a>
+          <a href="/doc/fpcg/">Form of Presbyterial Church Government</a>
+          <a href="/doc/dpw/">Directory for the Publick Worship of God</a>
+          <a href="/doc/dfw/">Directory for Family Worship</a>
+          <a href="/doc/ssk/">The Sum of Saving Knowledge</a>
+        </div>
+      </div>
+      <a href="/psalter/" data-nav="psalter">Psalter</a>
+      <a href="/essay/gebbie/" data-nav="gebbie">Experimental Religion</a>
+      <a href="/essay/murray/" data-nav="murray">Psalmody</a>
+      <a href="/about/" data-nav="about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app" tabindex="-1">
+  <p class="loading">Loading…</p>
+  <article class="prerender"><h1>A Harmony of the Westminster Standards</h1><h2>Prolegomena</h2><p><a href="/harmony/chief-end/">The Chief End of Man</a></p><h2>I. Of the Holy Scripture</h2><p><a href="/harmony/scr-nature/">Light of nature insufficient; necessity of Scripture</a></p><p><a href="/harmony/scr-canon/">The canon of Scripture</a></p><p><a href="/harmony/scr-authority/">The authority and self-evidence of Scripture</a></p><p><a href="/harmony/scr-sufficiency/">Sufficiency and perspicuity of Scripture</a></p><p><a href="/harmony/scr-text/">Original tongues, translation, and interpretation</a></p><h2>II. Of God, and of the Holy Trinity</h2><p><a href="/harmony/god/">The being and attributes of God</a></p><p><a href="/harmony/trinity/">The Holy Trinity</a></p><h2>III. Of God&#x27;s Eternal Decree</h2><p><a href="/harmony/decree/">The eternal decree</a></p><p><a href="/harmony/predestination/">Predestination unto life and preterition</a></p><h2>IV. Of Creation</h2><p><a href="/harmony/creation/">The creation of the world</a></p><p><a href="/harmony/creation-man/">The creation of man</a></p><h2>V. Of Providence</h2><p><a href="/harmony/providence/">God&#x27;s works of providence</a></p><p><a href="/harmony/providence-sin/">Providence and sin; providence toward the church</a></p><h2>VI. Of the Fall of Man, of Sin, and of the Punishment thereof</h2><p><a href="/harmony/fall/">The first sin</a></p><p><a href="/harmony/original-sin/">Imputation and original corruption</a></p><p><a href="/harmony/misery/">The punishment of sin</a></p><h2>VII. Of God&#x27;s Covenant with Man</h2><p><a href="/harmony/covenant-works/">The covenant of works</a></p><p><a href="/harmony/covenant-grace/">The covenant of grace</a></p><p><a href="/harmony/covenant-admin/">The administrations of the covenant</a></p><h2>VIII. Of Christ the Mediator</h2><p><a href="/harmony/mediator/">Christ ordained Mediator; His offices</a></p><p><a href="/harmony/incarnation/">The incarnation; two natures in one Person</a></p><p><a href="/harmony/anointing/">Christ&#x27;s fitness for His office</a></p><p><a href="/harmony/humiliation/">Humiliation and exaltation</a></p><p><a href="/harmony/satisfaction/">Christ&#x27;s satisfaction and purchase of redemption</a></p><p><a href="/harmony/application/">The certain application of redemption</a></p><h2>IX. Of Free Will</h2><p><a href="/harmony/free-will/">The will in the four estates</a></p><h2>X. Of Effectual Calling</h2><p><a href="/harmony/calling/">Effectual calling</a></p><p><a href="/harmony/calling-others/">Elect infants; the non-elect</a></p><h2>XI. Of Justification</h2><p><a href="/harmony/justification/">Justification</a></p><h2>XII. Of Adoption</h2><p><a href="/harmony/adoption/">Adoption</a></p><h2>XIII. Of Sanctification</h2><p><a href="/harmony/sanctification/">Sanctification</a></p><h2>XIV. Of Saving Faith</h2><p><a href="/harmony/faith/">Saving faith</a></p><h2>XV. Of Repentance unto Life</h2><p><a href="/harmony/repentance/">Repentance unto life</a></p><h2>XVI. Of Good Works</h2><p><a href="/harmony/good-works/">Good works</a></p><h2>XVII. Of the Perseverance of the Saints</h2><p><a href="/harmony/perseverance/">Perseverance of the saints</a></p><h2>XVIII. Of the Assurance of Grace and Salvation</h2><p><a href="/harmony/assurance/">Assurance of grace and salvation</a></p><h2>XIX. Of the Law of God</h2><p><a href="/harmony/law/">The law given to Adam and to Israel</a></p><p><a href="/harmony/law-use/">The perpetual obligation and uses of the law</a></p><p><a href="/harmony/decalogue/">The moral law summarized; rules for interpreting it</a></p><p><a href="/harmony/cmd-1/">The First Commandment</a></p><p><a href="/harmony/cmd-2/">The Second Commandment</a></p><p><a href="/harmony/cmd-3/">The Third Commandment</a></p><p><a href="/harmony/cmd-4/">The Fourth Commandment</a></p><p><a href="/harmony/cmd-5/">The Fifth Commandment</a></p><p><a href="/harmony/cmd-6/">The Sixth Commandment</a></p><p><a href="/harmony/cmd-7/">The Seventh Commandment</a></p><p><a href="/harmony/cmd-8/">The Eighth Commandment</a></p><p><a href="/harmony/cmd-9/">The Ninth Commandment</a></p><p><a href="/harmony/cmd-10/">The Tenth Commandment</a></p><p><a href="/harmony/sin-degrees/">Man&#x27;s inability; aggravations and desert of sin</a></p><h2>XX. Of Christian Liberty, and Liberty of Conscience</h2><p><a href="/harmony/liberty/">Christian liberty and liberty of conscience</a></p><h2>XXI. Of Religious Worship, and the Sabbath-day</h2><p><a href="/harmony/worship/">The regulative principle of worship</a></p><p><a href="/harmony/prayer/">Prayer</a></p><p><a href="/harmony/ordinances/">The ordinary parts of worship; the Word read and preached</a></p><p><a href="/harmony/sabbath/">The Sabbath</a></p><p><a href="/harmony/lords-prayer/">The Lord&#x27;s Prayer</a></p><h2>XXII. Of Lawful Oaths and Vows</h2><p><a href="/harmony/oaths/">Lawful oaths and vows</a></p><h2>XXIII. Of the Civil Magistrate</h2><p><a href="/harmony/magistrate/">The civil magistrate</a></p><h2>XXIV. Of Marriage and Divorce</h2><p><a href="/harmony/marriage/">Marriage and divorce</a></p><h2>XXV. Of the Church</h2><p><a href="/harmony/church/">The catholic church, visible and invisible</a></p><p><a href="/harmony/officers/">The officers of the church</a></p><h2>XXVI. Of the Communion of Saints</h2><p><a href="/harmony/communion/">The communion of saints</a></p><h2>XXVII. Of the Sacraments</h2><p><a href="/harmony/sacraments/">The sacraments</a></p><h2>XXVIII. Of Baptism</h2><p><a href="/harmony/baptism/">Baptism</a></p><h2>XXIX. Of the Lord&#x27;s Supper</h2><p><a href="/harmony/supper/">The Lord&#x27;s Supper</a></p><h2>XXX. Of Church Censures</h2><p><a href="/harmony/censures/">Church censures</a></p><h2>XXXI. Of Synods and Councils</h2><p><a href="/harmony/synods/">Synods and councils</a></p><p><a href="/harmony/ordination/">The ordination of ministers</a></p><h2>XXXII. Of the State of Men after Death, and of the Resurrection of the Dead</h2><p><a href="/harmony/death/">The state after death and the resurrection</a></p><h2>XXXIII. Of the Last Judgment</h2><p><a href="/harmony/judgment/">The last judgment</a></p></article>
+</main>
+
+<footer class="site-footer">
+  <p>Scripture proofs in the King James Version. Hover over any reference for the full passage (Reftagger by Logos).</p>
+</footer>
+
+<script>
+  var refTagger = {
+    settings: {
+      bibleVersion: "KJV",
+      roundCorners: true,
+      socialSharing: [],
+      noSearchClassNames: ["no-reftag"],
+      customStyle: {
+        heading: { backgroundColor: "#5b1f1f", color: "#fbf8f1" },
+        body: { moreLink: { color: "#5b1f1f" } }
+      }
+    }
+  };
+  (function (d, t) {
+    var g = d.createElement(t), s = d.getElementsByTagName(t)[0];
+    g.src = "https://api.reftagger.com/v2/RefTagger.js";
+    s.parentNode.insertBefore(g, s);
+  }(document, "script"));
+</script>
+<script src="/js/app.js?v=16"></script>
+</body>
+</html>

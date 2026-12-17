@@ -13,3 +13,7 @@ Preview locally: `python3 -m http.server 8765 --directory docs`, then open http:
 - Shorter Catechism proofs are the 1648 originals (from thewestminsterstandard.org) with KJV text filled in from a public-domain KJV; built by `tools/sc1648.py`.
 
 Before pushing a change, run `tools/bump-version.sh`. Open pages check `docs/version.json` and reload once when a newer release is live, so visitors see changes without a hard refresh.
+
+Each page has its own address (for example `/confession/ch21/` or `/psalter/23/`). `tools/build_pages.py` writes a small file for every address with its title, description and text, plus `sitemap.xml`, `robots.txt` and `404.html`; `tools/bump-version.sh` runs it. `docs/sw.js` keeps the site and its texts on the device so it works offline.
+
+`psalm-links.md` lists the metrical psalms linked to each head of doctrine, for review.
