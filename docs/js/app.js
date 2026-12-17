@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "18"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "19"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -583,7 +583,7 @@
     var html = '<div class="tune-bar"><span class="tune-bar-label">Sing to</span>' + whole.map(chip).join("") +
       '<button type="button" class="tune-chip tune-more" data-v="' + i + '">Other tunes…</button></div>';
     if (groups.length) html += '<details class="tune-verses"' + (whole.length ? "" : " open") + '><summary>Tunes for particular verses</summary>' +
-      groups.map(function (g) { return '<div class="tune-group"><span class="tune-range">' + esc(rangeLabel(g)) + "</span>" + byRange[g].map(chip).join("") + "</div>"; }).join("") + "</details>";
+      groups.map(function (g) { return '<div class="tune-group"><span class="tune-range">' + esc(rangeLabel(g)) + '</span><div class="tune-row">' + byRange[g].map(chip).join("") + "</div></div>"; }).join("") + "</details>";
     return html + '<div class="music-panel" data-v="' + i + '" hidden></div>';
   }
   // Turns a range such as "1-12", "6-", "16b-24" or "p3" into stanza positions.
@@ -680,10 +680,10 @@
       p.stanzaFrom = st.from; p.stanzaTo = st.to;
       var title = "Psalm " + n + (ps.versions.length > 1 ? " (" + (v.label || "Version " + (+panel.getAttribute("data-v") + 1)) + ")" : "");
       var abc = PM.buildAbc(tune, p, title, {});
-      abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" 15\n%%annotationfont "EB Garamond" 14\n');
+      abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" ' + (narrow ? 14 : 15) + '\n%%annotationfont "EB Garamond" 14\n');
       var vis = null;
       var notes = Math.max.apply(null, tune.systems.map(function (sy) { return (String(sy.s).replace(/![^!]*!/g, "").match(/[A-Ga-g]/g) || []).length; }));
-      var svg = PM.renderAbc(abc, narrow ? { staffWidth: 380, abcjsRender: { wrap: { minSpacing: 1.4, maxSpacing: 2.6, preferredMeasuresPerLine: 4 } }, visualObjOut: function (o) { vis = o; } } : { staffWidth: Math.min(1400, Math.max(820, notes * 60)), visualObjOut: function (o) { vis = o; } });
+      var svg = PM.renderAbc(abc, narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] }, visualObjOut: function (o) { vis = o; } } : { staffWidth: Math.min(1400, Math.max(820, notes * 60)), visualObjOut: function (o) { vis = o; } });
       var w = +svg.getAttribute("width"), h = +svg.getAttribute("height");
       if (w && h) { svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.removeAttribute("width"); svg.removeAttribute("height"); }
       svg.setAttribute("aria-hidden", "true");
@@ -691,13 +691,35 @@
       panel.visual = vis;
     }).catch(function () { box.innerHTML = '<p class="music-loading">This tune could not be loaded.</p>'; });
   }
+  // On phones each line of music holds one line of the psalm: break after every phrase mark (||),
+  // and split any line that would still be long.
+  function phraseBreaks(tune) {
+    var ends = [], m = -1;
+    tune.systems.forEach(function (sy) {
+      var s = String(sy.s).replace(/![^!]*!|"[^"]*"/g, ""), re = /\|\]|\|\||\[\||\|:|:\||::|\|/g, last = 0, x;
+      while ((x = re.exec(s))) {
+        if (/[A-Ga-gz]/.test(s.slice(last, x.index))) { m++; if (x[0] === "||" || x[0] === "|]") ends.push(m); }
+        last = re.lastIndex;
+      }
+    });
+    var out = [], prev = -1;
+    ends.filter(function (b) { return b < m; }).concat([m]).forEach(function (b) {
+      if (b - prev > 5) out.push(prev + Math.ceil((b - prev) / 2));
+      if (b < m) out.push(b);
+      prev = b;
+    });
+    return out;
+  }
+  var audioCtx = null;
   function togglePlay(panel, btn) {
     if (player && player.panel === panel) { stopMusic(); return; }
     stopMusic();
     var ABCJS = window.ABCJS;
     if (!panel.visual || !ABCJS || !ABCJS.synth.supportsAudio()) { btn.textContent = "Audio unavailable"; return; }
+    // One shared audio context: phones allow only a few per page.
     var AC = window.AudioContext || window.webkitAudioContext;
-    var ctx = new AC(); ctx.resume();
+    if (!audioCtx || audioCtx.state === "closed") audioCtx = new AC();
+    var ctx = audioCtx; if (ctx.resume) ctx.resume();
     var el = panel.querySelector(".score");
     var lit = [];
     var timer = new ABCJS.TimingCallbacks(panel.visual, {
