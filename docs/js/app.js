@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "5"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "6"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -571,10 +571,6 @@
       ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Church of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church-Government by the General Assembly (10 February)."],
       ["1646–47", "The Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly approves the Confession on 27 August 1647. The same Assembly issues the Directory for Family-Worship (24 August 1647)."],
       ["1647–48", "The Larger and Shorter Catechisms are completed in 1647, with their proofs, and approved by the General Assembly in July 1648."],
-      ["1649–50", "The Scottish Parliament ratifies the Confession and Catechisms (1649). The General Assembly approves a revised metrical Psalter, appointed to be used from 1 May 1650. About this time David Dickson and James Durham prepare the Sum of Saving Knowledge, which was long bound with the Confession and Catechisms in Scotland."],
-      ["1650–51", "Charles II swears the National Covenant and the Solemn League and Covenant at Speymouth (1650) and again at his coronation at Scone (1651)."],
-      ["1661", "After the Restoration the Covenant is declared unlawful; it is burned by the common hangman in London, and the Act Rescissory overturns the Scottish legislation of the covenanting period. Through the years of persecution that follow, the Covenanters suffer for their adherence to it."],
-      ["1690", "After the Revolution, the Scottish Parliament ratifies the Confession again as the publick and avowed confession of the Church of Scotland."]
     ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");
     app.innerHTML =
       '<section class="home-hero">' +

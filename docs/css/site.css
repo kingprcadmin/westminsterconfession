@@ -34,7 +34,7 @@ button { font: inherit; color: inherit; }
 .masthead { border-bottom: 3px solid var(--navy); background: var(--accent); color: #fbf8f1; position: sticky; top: 0; z-index: 30; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
 .masthead-inner { max-width: 84rem; margin: 0 auto; padding: .7rem 1.5rem; display: flex; align-items: center; gap: 2rem; }
 .brand { color: inherit; text-decoration: none; display: flex; align-items: center; gap: .75rem; line-height: 1.1; }
-.brand-logo { width: 44px; height: auto; display: block; }
+.brand-logo { width: 44px; height: auto; display: block; flex: none; }
 .brand-text { display: flex; flex-direction: column; }
 .brand-sub { font-family: var(--sans); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: #e9dcc4; margin-top: .2rem; }
 .brand:hover { color: inherit; }
