@@ -138,6 +138,7 @@ for r in rows:
 
 # ---------- Psalter ----------
 psalter = load("psalter")
+RECS = json.load(open(os.path.join(ROOT, "music", "recommendations.json"), encoding="utf-8"))
 page("/psalter/", "The Scottish Psalter",
      "The Psalms of David in Metre, 1650: the Scottish metrical Psalter, allowed by the General Assembly of the Kirk of Scotland, with suggested tunes.",
      "<h1>The Psalms of David in Metre (1650)</h1><ul>%s</ul>" % "".join('<li><a href="/psalter/%d/">Psalm %d</a></li>' % (p["number"], p["number"]) for p in psalter))
@@ -148,7 +149,11 @@ for p in psalter:
         if v.get("label"):
             body += "<h2>%s</h2>" % e(v["label"])
         if v.get("meter"):
-            body += "<p>%s%s</p>" % (e(v["meter"]), (" · Tunes: " + e(", ".join(v["tunes"]))) if v.get("tunes") else "")
+            names = []
+            for r in RECS.get(v.get("music"), []):
+                if len(r) == 2 and r[0] not in names:
+                    names.append(r[0])
+            body += "<p>%s%s</p>" % (e(v["meter"]), (" · Tunes: " + e(", ".join(names))) if names else "")
         body += "".join("<p>%d %s</p>" % (x["n"], e(" / ".join(x["lines"]))) for x in v["verses"])
     first = " ".join(p["versions"][0]["verses"][0]["lines"])
     page("/psalter/%d/" % n, "Psalm %d — 1650 Scottish Metrical Psalter" % n, clip("Psalm %d (1650 metrical): %s" % (n, first)), body)

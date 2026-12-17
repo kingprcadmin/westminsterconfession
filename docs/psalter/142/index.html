@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "17";
+    var V = "18";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=17">
+<link rel="stylesheet" href="/css/site.css?v=18">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 142</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 I with my voice cried to the Lord, / with it made my request:</p><p>2 Poured out to him my plaint, to him / my trouble I expressed.</p><p>3 When in me was o’erwhelmed my sp’rit, / then well thou knew’st my way; / Where I did walk a snare for me / they privily did lay.</p><p>4 I looked on my right hand, and viewed, / but none to know me were; / All refuge failed me, no man / did for my soul take care.</p><p>5 I cried to thee; I said, Thou art / my refuge, Lord, alone; / And in the land of those that live / thou art my portion.</p><p>6 Because I am brought very low, / attend unto my cry: / Me from my persecutors save, / who stronger are than I.</p><p>7 From prison bring my soul, that I / thy name may glorify: / The just shall compass me, when thou / with me deal’st bounteously.</p></article>
+  <article class="prerender"><h1>Psalm 142</h1><p>Common Metre (8.6.8.6) · Tunes: Walsall, Coleshill, St Minver, Culross (Irish), St Andrew (Irish), Salzburg, Beatitudo</p><p>1 I with my voice cried to the Lord, / with it made my request:</p><p>2 Poured out to him my plaint, to him / my trouble I expressed.</p><p>3 When in me was o’erwhelmed my sp’rit, / then well thou knew’st my way; / Where I did walk a snare for me / they privily did lay.</p><p>4 I looked on my right hand, and viewed, / but none to know me were; / All refuge failed me, no man / did for my soul take care.</p><p>5 I cried to thee; I said, Thou art / my refuge, Lord, alone; / And in the land of those that live / thou art my portion.</p><p>6 Because I am brought very low, / attend unto my cry: / Me from my persecutors save, / who stronger are than I.</p><p>7 From prison bring my soul, that I / thy name may glorify: / The just shall compass me, when thou / with me deal’st bounteously.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=17"></script>
+<script src="/js/app.js?v=18"></script>
 </body>
 </html>

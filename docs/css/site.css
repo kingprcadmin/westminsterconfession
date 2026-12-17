@@ -324,6 +324,11 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 .tune-chip.on { background: var(--accent); color: #fff; border-color: #d4b26a; }
 .tune-more { color: var(--navy); border-style: dashed; }
 .tune-more:hover { background: var(--navy-soft); border-color: var(--navy); }
+.tune-verses { margin: -.5rem 0 1rem; font-family: var(--sans); font-size: .78rem; }
+.tune-verses summary { cursor: pointer; color: var(--navy); font-size: .74rem; padding: .2rem 0; }
+.tune-verses summary:hover { color: var(--accent); }
+.tune-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .45rem 0 0 .2rem; }
+.tune-range { font-size: .7rem; color: var(--ink-3); min-width: 7.5rem; }
 .music-panel { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .9rem 1rem .7rem; margin: 0 0 1.4rem; }
 .music-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; font-family: var(--sans); font-size: .8rem; color: var(--ink-2); padding-bottom: .7rem; border-bottom: 1px solid var(--rule); }
 .music-tools label { display: inline-flex; align-items: center; gap: .4rem; }

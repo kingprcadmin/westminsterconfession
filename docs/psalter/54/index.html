@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "17";
+    var V = "18";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=17">
+<link rel="stylesheet" href="/css/site.css?v=18">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 54</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 Save me, O God, by thy great name, / and judge me by thy strength:</p><p>2 My prayer hear, O God; give ear / unto my words at length.</p><p>3 For they that strangers are to me / do up against me rise; / Oppressors seek my soul, and God / set not before their eyes.</p><p>4 The Lord my God my helper is, / lo, therefore I am bold: / He taketh part with ev’ry one / that doth my soul uphold.</p><p>5 Unto mine enemies he shall / mischief and ill repay: / O for thy truth’s sake cut them off, / and sweep them clean away.</p><p>6 I will a sacrifice to thee / give with free willingness; / Thy name, O Lord, because ’tis good, / with praise I will confess.</p><p>7 For he hath me delivered / from all adversities; / And his desire mine eye hath seen / upon mine enemies.</p></article>
+  <article class="prerender"><h1>Psalm 54</h1><p>Common Metre (8.6.8.6) · Tunes: Huddersfield, Lancaster, St James, Jackson (Irish), Artaxerxes (Irish), Ballerma, Erin (Irish), St Thomas (CM) (Irish), Howard (American)</p><p>1 Save me, O God, by thy great name, / and judge me by thy strength:</p><p>2 My prayer hear, O God; give ear / unto my words at length.</p><p>3 For they that strangers are to me / do up against me rise; / Oppressors seek my soul, and God / set not before their eyes.</p><p>4 The Lord my God my helper is, / lo, therefore I am bold: / He taketh part with ev’ry one / that doth my soul uphold.</p><p>5 Unto mine enemies he shall / mischief and ill repay: / O for thy truth’s sake cut them off, / and sweep them clean away.</p><p>6 I will a sacrifice to thee / give with free willingness; / Thy name, O Lord, because ’tis good, / with praise I will confess.</p><p>7 For he hath me delivered / from all adversities; / And his desire mine eye hath seen / upon mine enemies.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=17"></script>
+<script src="/js/app.js?v=18"></script>
 </body>
 </html>

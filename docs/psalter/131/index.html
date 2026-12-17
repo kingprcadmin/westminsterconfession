@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "17";
+    var V = "18";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=17">
+<link rel="stylesheet" href="/css/site.css?v=18">
 </head>
 <body>
 <header class="masthead">
@@ -74,7 +74,7 @@
 
 <main id="app" tabindex="-1">
   <p class="loading">Loading…</p>
-  <article class="prerender"><h1>Psalm 131</h1><p>Common Metre (8.6.8.6) · Tunes: Dundee, French, Coleshill, Martyrdom, Kilmarnock, Stroudwater</p><p>1 My heart not haughty is, O Lord, / mine eyes not lofty be; / Nor do I deal in matters great, / or things too high for me.</p><p>2 I surely have myself behaved / with quiet sp’rit and mild, / As child of mother weaned: my soul / is like a weaned child.</p><p>3 Upon the Lord let all the hope / of Israel rely, / Ev’n from the time that present is / unto eternity.</p></article>
+  <article class="prerender"><h1>Psalm 131</h1><p>Common Metre (8.6.8.6) · Tunes: Ballerma, York, Farningham, St Frances, Palestrina (Irish), St Agnes, Durham, St James, Humility</p><p>1 My heart not haughty is, O Lord, / mine eyes not lofty be; / Nor do I deal in matters great, / or things too high for me.</p><p>2 I surely have myself behaved / with quiet sp’rit and mild, / As child of mother weaned: my soul / is like a weaned child.</p><p>3 Upon the Lord let all the hope / of Israel rely, / Ev’n from the time that present is / unto eternity.</p></article>
 </main>
 
 <footer class="site-footer">
@@ -100,6 +100,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=17"></script>
+<script src="/js/app.js?v=18"></script>
 </body>
 </html>

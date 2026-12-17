@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "17"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "18"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -515,13 +515,13 @@
   // ---------- Psalter ----------
   function renderPsalter(n) {
     setTitle(n ? "Psalm " + n : "The Psalter");
-    return Promise.all([load("psalter"), harmonyIndex()]).then(function (res) {
-      var psalter = res[0], idx = res[1];
+    return Promise.all([load("psalter"), harmonyIndex(), musicJson("recommendations").catch(function () { return {}; })]).then(function (res) {
+      var psalter = res[0], idx = res[1], recs = res[2];
       n = Math.min(Math.max(+n || 1, 1), psalter.length);
       var ps = psalter[n - 1];
       var grid = '<div class="psalm-grid">' + psalter.map(function (p) { return '<a href="/psalter/' + p.number + '"' + (p.number === n ? ' class="current" aria-current="page"' : "") + ">" + p.number + "</a>"; }).join("") + "</div>";
       var versions = ps.versions.map(function (v, i) {
-        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + "</p>" : "") + tuneBarHtml(v, i) + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
+        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + "</p>" : "") + tuneBarHtml(v, i, recs[v.music]) + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
       }).join("");
       var uses = idx.psalm[n] ? '<div class="psalm-uses"><strong>Sung in the harmony with:</strong> ' + idx.psalm[n].map(function (r) { return '<a href="/harmony/' + esc(r.id) + '">' + esc(r.title) + "</a>"; }).join("") + "</div>" : "";
       var prev = n > 1 ? '<a href="/psalter/' + (n - 1) + '">← Psalm ' + (n - 1) + "</a>" : "<span></span>";
@@ -557,12 +557,49 @@
   function tuneLabel(name) {
     return name.replace(/\s*<FCC>/, "").replace(/\s*<([^>]*)>/, " ($1)").replace(/\|/g, " / ");
   }
-  function tuneBarHtml(v, i) {
-    if (!v.music || !v.tuneIds || !v.tuneIds.length) return "";
-    return '<div class="tune-bar"><span class="tune-bar-label">Sing to</span>' + v.tuneIds.map(function (id, k) {
-      return '<button type="button" class="tune-chip" data-v="' + i + '" data-tune="' + esc(id) + '" data-name="' + esc(v.tunes[k]) + '">' + esc(v.tunes[k]) + "</button>";
-    }).join("") + '<button type="button" class="tune-chip tune-more" data-v="' + i + '">Other tunes…</button></div>' +
-      '<div class="music-panel" data-v="' + i + '" hidden></div>';
+  // Jonathan Levi's recommendations: [label, tuneId] for the whole psalm, [label, tuneId, range] for some verses.
+  function rangeLabel(r) {
+    if (r.charAt(0) === "p") { var k = +r.slice(1); return "Verses " + (8 * k - 7) + "–" + 8 * k; }
+    var m = r.split("-");
+    if (m.length < 2) return "Verse " + r;
+    return m[1] === "" ? "Verses " + m[0] + " to the end" : "Verses " + m[0] + "–" + m[1];
+  }
+  function tuneBarHtml(v, i, recs) {
+    if (!v.music || !recs || !recs.length) return "";
+    v.recIds = []; v.recNames = {};
+    recs.forEach(function (r) { if (!v.recNames[r[1]]) { v.recIds.push(r[1]); v.recNames[r[1]] = r[0]; } });
+    var chip = function (r) {
+      return '<button type="button" class="tune-chip" data-v="' + i + '" data-tune="' + esc(r[1]) + '"' + (r[2] ? ' data-range="' + esc(r[2]) + '"' : "") + ">" + esc(r[0]) + "</button>";
+    };
+    var whole = recs.filter(function (r) { return !r[2]; });
+    var groups = [], byRange = {};
+    recs.forEach(function (r) {
+      if (!r[2]) return;
+      if (!byRange[r[2]]) { byRange[r[2]] = []; groups.push(r[2]); }
+      byRange[r[2]].push(r);
+    });
+    var start = function (g) { return g.charAt(0) === "p" ? 8 * +g.slice(1) : parseFloat(g); };
+    groups.sort(function (a, b) { return start(a) - start(b) || parseFloat(a.split("-")[1] || 999) - parseFloat(b.split("-")[1] || 999); });
+    var html = '<div class="tune-bar"><span class="tune-bar-label">Sing to</span>' + whole.map(chip).join("") +
+      '<button type="button" class="tune-chip tune-more" data-v="' + i + '">Other tunes…</button></div>';
+    if (groups.length) html += '<details class="tune-verses"' + (whole.length ? "" : " open") + '><summary>Tunes for particular verses</summary>' +
+      groups.map(function (g) { return '<div class="tune-group"><span class="tune-range">' + esc(rangeLabel(g)) + "</span>" + byRange[g].map(chip).join("") + "</div>"; }).join("") + "</details>";
+    return html + '<div class="music-panel" data-v="' + i + '" hidden></div>';
+  }
+  // Turns a range such as "1-12", "6-", "16b-24" or "p3" into stanza positions.
+  function stanzaRange(psalm, r) {
+    var val = function (nm, end) { var x = parseFloat(nm); if (/b$/.test(nm)) x += 0.5; if (end && /a$/.test(nm)) x -= 0.5; return x; };
+    var lo, hi;
+    if (r.charAt(0) === "p") { lo = 8 * +r.slice(1) - 7; hi = 8 * +r.slice(1); }
+    else {
+      var m = r.split("-");
+      lo = val(m[0]); hi = m.length < 2 ? lo : (m[1] === "" ? Infinity : val(m[1], true));
+    }
+    if (!(lo <= hi)) return null;
+    var from = -1, to = -1;
+    psalm.stanzaFromNames.forEach(function (nm, k) { if (from < 0 && val(nm) >= lo) from = k; });
+    psalm.stanzaToNames.forEach(function (nm, k) { if (val(nm, true) <= hi) to = k; });
+    return from >= 0 && to >= from ? [from, to] : null;
   }
   function stopMusic() {
     if (!player) return;
@@ -577,13 +614,13 @@
       b.addEventListener("click", function () {
         var i = +b.getAttribute("data-v"), v = ps.versions[i];
         var panel = app.querySelector('.music-panel[data-v="' + i + '"]');
-        var id = b.getAttribute("data-tune") || (panel.state && panel.state.tune) || v.tuneIds[0];
+        var id = b.getAttribute("data-tune") || (panel.state && panel.state.tune) || v.recIds[0];
         app.querySelectorAll('.tune-chip[data-v="' + i + '"]').forEach(function (c) { c.classList.toggle("on", c === b); });
-        openMusic(panel, ps, n, v, id, b.classList.contains("tune-more"));
+        openMusic(panel, ps, n, v, id, b.classList.contains("tune-more"), b.getAttribute("data-range"));
       });
     });
   }
-  function openMusic(panel, ps, n, v, tuneId, focusPicker) {
+  function openMusic(panel, ps, n, v, tuneId, focusPicker, range) {
     stopMusic();
     panel.hidden = false;
     var st = panel.state || (panel.state = { from: 0, to: null });
@@ -591,15 +628,17 @@
     if (!panel.firstChild) panel.innerHTML = '<p class="music-loading">Loading the music…</p>';
     Promise.all([musicEngine(), musicJson("psalms/" + v.music), musicJson("tuneInfos")]).then(function (r) {
       var PM = r[0], psalm = r[1], infos = r[2];
-      if (st.to === null) st.to = Math.min(psalm.stanzas.length - 1, 5);
+      var span = range ? stanzaRange(psalm, range) : null;
+      if (span) { st.from = span[0]; st.to = span[1]; }
+      else if (st.to === null) st.to = Math.min(psalm.stanzas.length - 1, 5);
       var fam = PM.metreType[psalm.metre];
-      var others = Object.keys(infos).filter(function (k) { return PM.metreType[infos[k].metre] === fam && v.tuneIds.indexOf(k) < 0; })
+      var others = Object.keys(infos).filter(function (k) { return PM.metreType[infos[k].metre] === fam && v.recIds.indexOf(k) < 0; })
         .sort(function (a, b) { return tuneLabel(infos[a].name).localeCompare(tuneLabel(infos[b].name)); });
       var opt = function (k, label) { return '<option value="' + esc(k) + '"' + (k === st.tune ? " selected" : "") + ">" + esc(label) + "</option>"; };
       var stanzaOpts = function (names, sel) { return names.map(function (nm, k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(nm.replace(/b$/, "½").replace(/a$/, "")) + "</option>"; }).join(""); };
       panel.innerHTML =
         '<div class="music-tools">' +
-          '<label>Tune <select class="m-tune"><optgroup label="Suggested">' + v.tuneIds.map(function (k, j) { return opt(k, v.tunes[j]); }).join("") + "</optgroup>" +
+          '<label>Tune <select class="m-tune"><optgroup label="Recommended">' + v.recIds.map(function (k) { return opt(k, v.recNames[k]); }).join("") + "</optgroup>" +
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
           '<label>Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
           '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-close" aria-label="Close the music">Close</button></span>' +
@@ -636,8 +675,7 @@
     return Promise.all([musicJson("tunes/" + st.tune), fonts]).then(function (r) {
       if (panel.state.tune !== st.tune) return;
       var tune = JSON.parse(JSON.stringify(r[0]));
-      var k = v.tuneIds.indexOf(st.tune);
-      tune.title = k >= 0 ? v.tunes[k] : tuneLabel(infos[st.tune].name);
+      tune.title = v.recNames[st.tune] || tuneLabel(infos[st.tune].name);
       var p = JSON.parse(JSON.stringify(psalm));
       p.stanzaFrom = st.from; p.stanzaTo = st.to;
       var title = "Psalm " + n + (ps.versions.length > 1 ? " (" + (v.label || "Version " + (+panel.getAttribute("data-v") + 1)) + ")" : "");
