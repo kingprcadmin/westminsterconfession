@@ -235,8 +235,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 }
 
 /* Home */
-.home-hero { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 3rem; align-items: center; padding: 1rem 0 2.5rem; border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }
-.home-logo { width: 100%; height: auto; }
+.home-hero { max-width: 48rem; padding: 1rem 0 2.5rem; border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }
 .home-intro h1 { font-size: 2.8rem; }
 .btn { display: inline-block; background: var(--accent); color: #fff; font-family: var(--sans); font-size: .9rem; padding: .65rem 1.2rem; border-radius: 999px; text-decoration: none; margin-top: .6rem; }
 .btn:hover { background: var(--navy); color: #fff; }
@@ -255,7 +254,6 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 .tl-year { font-family: var(--sans); font-size: .78rem; font-weight: 600; letter-spacing: .04em; color: var(--navy); }
 .timeline p { margin: .15rem 0 0; font-size: 1.04rem; color: var(--ink-2); }
 @media (max-width: 860px) {
-  .home-hero, .home-cols { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .home-logo { max-width: 16rem; }
+  .home-cols { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .brand-logo { width: 36px; }
 }

@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "4"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "5"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -566,15 +566,18 @@
       ["#/essay/murray", "Psalmody", "The Minority Report of John Murray and William Young on song in the public worship of God (1947)."]
     ].map(function (c) { return '<a class="home-card" href="' + c[0] + '"><span class="home-card-title">' + c[1] + '</span><span class="home-card-text">' + c[2] + "</span></a>"; }).join("");
     var timeline = [
-      ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In September the Solemn League and Covenant binds England, Scotland, and Ireland to seek uniformity in religion, and commissioners from the Church of Scotland join the Assembly."],
+      ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In August the General Assembly of the Church of Scotland and the Scottish Convention of Estates approve the Solemn League and Covenant; on 25 September it is sworn by the English House of Commons and the Westminster Assembly at St Margaret's, Westminster. Commissioners from the Church of Scotland then take their seats in the Assembly."],
+      ["1644", "The Covenant is ordered to be taken throughout England, and is sworn in Scotland and by Scottish and Protestant congregations in Ireland."],
       ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Church of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church-Government by the General Assembly (10 February)."],
       ["1646–47", "The Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly approves the Confession on 27 August 1647. The same Assembly issues the Directory for Family-Worship (24 August 1647)."],
       ["1647–48", "The Larger and Shorter Catechisms are completed in 1647, with their proofs, and approved by the General Assembly in July 1648."],
       ["1649–50", "The Scottish Parliament ratifies the Confession and Catechisms (1649). The General Assembly approves a revised metrical Psalter, appointed to be used from 1 May 1650. About this time David Dickson and James Durham prepare the Sum of Saving Knowledge, which was long bound with the Confession and Catechisms in Scotland."],
+      ["1650–51", "Charles II swears the National Covenant and the Solemn League and Covenant at Speymouth (1650) and again at his coronation at Scone (1651)."],
+      ["1661", "After the Restoration the Covenant is declared unlawful; it is burned by the common hangman in London, and the Act Rescissory overturns the Scottish legislation of the covenanting period. Through the years of persecution that follow, the Covenanters suffer for their adherence to it."],
       ["1690", "After the Revolution, the Scottish Parliament ratifies the Confession again as the publick and avowed confession of the Church of Scotland."]
     ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");
     app.innerHTML =
-      '<section class="home-hero"><img class="home-logo" src="img/prc-logo.png" alt="Presbyterian Reformed Church" width="567" height="336">' +
+      '<section class="home-hero">' +
       '<div class="home-intro"><p class="eyebrow">Presbyterian Reformed Church</p><h1>The Westminster Standards</h1>' +
       '<p class="lede">The Confession of Faith, the Larger and Shorter Catechisms, the Form of Presbyterial Church-Government, and the Directories for publick and family worship, together with the Sum of Saving Knowledge and the Psalms of David in Metre.</p>' +
       '<p><a class="btn" href="#/harmony">Open the Harmony</a></p></div></section>' +
@@ -583,6 +586,10 @@
       "<p>The Westminster Standards are the documents drawn up by the Westminster Assembly of Divines (1643–1653) and received by the Church of Scotland as part of the covenanted uniformity in religion between the churches of Scotland, England, and Ireland. They set out, from the Scriptures, the doctrine, worship, discipline, and government of the church.</p>" +
       "<p>The <a href=\"#/doc/wcf\">Confession of Faith</a> gives a full and orderly statement of the reformed faith in thirty-three chapters. The <a href=\"#/doc/lc\">Larger Catechism</a> was prepared chiefly for the instruction of ministers and for public teaching, and the <a href=\"#/doc/sc\">Shorter Catechism</a> as a directory for catechising those of weaker capacity. The <a href=\"#/doc/fpcg\">Form of Presbyterial Church-Government</a> and the <a href=\"#/doc/dpw\">Directory for the Publick Worship of God</a> order the government and worship of the church, and the <a href=\"#/doc/dfw\">Directory for Family-Worship</a> the worship of the household.</p>" +
       "<p>The Assembly gave every doctrine its proofs from Holy Scripture, which it confessed to be the only rule of faith and obedience. Those proofs appear throughout this site in the King James Version.</p>" +
+      '<h2 id="solemn-league">The Solemn League and Covenant</h2>' +
+      "<p>The Westminster Standards were born of a covenant. In the summer of 1643 the English Parliament, hard pressed in the civil war, sought the help of Scotland. The Scots, who had renewed the National Covenant in 1638 and cast out episcopacy from their church, asked that any alliance be a religious covenant and not a civil league only. The result, drafted chiefly by Alexander Henderson, was the Solemn League and Covenant, approved by the General Assembly and the Convention of Estates in Edinburgh on 17 August 1643 and sworn at Westminster on 25 September by the House of Commons and the divines of the Assembly.</p>" +
+      "<p>Those who took the Covenant bound themselves, with hands lifted up to the most high God, to preserve the reformed religion of the Church of Scotland in doctrine, worship, discipline, and government; to seek the reformation of religion in England and Ireland according to the Word of God and the example of the best reformed churches; and to bring the churches of the three kingdoms to the nearest conjunction and uniformity in religion, in one confession of faith, form of church government, directory for worship, and catechising. They swore also to endeavour the extirpation of popery and prelacy, to preserve the rights of the parliaments and the liberties of the kingdoms, and to defend all who entered into the Covenant.</p>" +
+      "<p>It was to fulfil these engagements that the Assembly prepared the Confession, the Catechisms, the Form of Presbyterial Church-Government, and the Directory for Publick Worship, and that the Church of Scotland received them as parts of the covenanted uniformity. The acts of approval printed with the Confession and Catechisms speak of that uniformity in these very terms. Though the Covenant was burned and declared unlawful at the Restoration, it was held fast by the Covenanters through the persecution that followed, and it remains part of the inheritance of those churches that trace their descent from the Second Reformation in Scotland.</p>" +
       '<h2>For the Church</h2>' + PRC_NOTE + '</section>' +
       '<section class="timeline-wrap"><h2>A short history</h2><ol class="timeline">' + timeline + "</ol></section></div>";
     window.scrollTo(0, 0);
