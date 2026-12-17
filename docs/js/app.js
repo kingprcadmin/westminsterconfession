@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "6"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "7"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -574,7 +574,7 @@
     ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");
     app.innerHTML =
       '<section class="home-hero">' +
-      '<div class="home-intro"><p class="eyebrow">Presbyterian Reformed Church</p><h1>The Westminster Standards</h1>' +
+      '<div class="home-intro"><h1>The Westminster Standards</h1>' +
       '<p class="lede">The Confession of Faith, the Larger and Shorter Catechisms, the Form of Presbyterial Church-Government, and the Directories for publick and family worship, together with the Sum of Saving Knowledge and the Psalms of David in Metre.</p>' +
       '<p><a class="btn" href="#/harmony">Open the Harmony</a></p></div></section>' +
       '<div class="home-cards">' + cards + "</div>" +
