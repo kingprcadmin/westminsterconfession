@@ -362,14 +362,14 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   .psalm-page { padding: 1.2rem 1rem 1.4rem; }
   /* Tune buttons: one swipeable row instead of many wrapped rows */
   .tune-bar, .tune-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
-    margin-right: -1rem; padding-right: 2rem; -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); }
+    margin-right: -1rem; padding: 3px 2rem 3px 3px; margin-left: -3px; -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); }
   .tune-bar::-webkit-scrollbar, .tune-row::-webkit-scrollbar { display: none; }
   .tune-chip, .tune-bar-label { flex: none; }
   .tune-chip { padding: .38rem .8rem; }
   .tune-group { display: block; margin: .7rem 0 0; }
   .tune-range { display: block; margin-bottom: .3rem; }
-  .music-panel { margin: 0 -1rem 1.4rem; padding: .7rem .7rem .6rem; border-left: 0; border-right: 0; border-radius: 0; }
-  .score { margin: 0 -.45rem; }
+  .music-panel { margin: 0 -.45rem 1.4rem; padding: .7rem .6rem .6rem; }
+  .score { margin: 0 -.3rem; }
   .music-tools { gap: .55rem .8rem; }
   .music-tools label:first-child { width: 100%; }
   .music-tools label:first-child select { flex: 1; max-width: none; }
