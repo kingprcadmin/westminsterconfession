@@ -28,7 +28,7 @@ Psalter pages can show each psalm set to music, with the words under the notes, 
 - `/memory/` tracks each family member's progress in the Shorter or Larger Catechism
   (not started, working, memorized). Progress stays in the browser's localStorage; the page can save and restore a backup file.
 - `/privacy/` is the privacy policy (the text lives in `PRIVACY_HTML` in `app.js`; `build_pages.py` copies it into the static page).
-- App icons: a gold outline of Westminster Abbey's west front (two towers and the gable, no inner lines) on oxblood, drawn by `swift tools/make_app_icon.swift OUT.png SIZE [SCALE]` (1024 for `app-icon-1024.png` and the iPhone app; 512, 192 and 180 for the web icons; scale 0.8 for the maskable icon).
+- App icons: a gold outline of Westminster Abbey's west front (two towers, the gable and the door) on oxblood, drawn by `swift tools/make_app_icon.swift OUT.png SIZE [SCALE]` (1024 for `app-icon-1024.png` and the iPhone app; 512, 192 and 180 for the web icons; scale 0.8 for the maskable icon).
 
 ## iPhone app (ios/)
 

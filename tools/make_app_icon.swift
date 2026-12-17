@@ -1,5 +1,5 @@
 // Draws the app icon: a simple gold outline of Westminster Abbey's west front
-// (two towers and the gable between them, no inner lines) on oxblood.
+// (two towers, the gable and the great door) on oxblood.
 // Usage: swift tools/make_app_icon.swift OUT.png SIZE [SCALE]
 //   SCALE shrinks the drawing toward the centre (1 for app icons, 0.8 for the maskable web icon).
 import Foundation
@@ -44,6 +44,9 @@ line([(L0, base), (L0, towerTop), (L1, towerTop), (L1, eaves), (512, peak), (R0,
 
 // Pinnacles at the corners of each tower
 for x in [L0, L1, R0, R1] { line([(x, towerTop), (x, towerTop - 74)]) }
+
+// The great west door: a pointed arch
+line([(458, base), (458, 690), (512, 618), (566, 690), (566, base)])
 
 
 let out = ctx.makeImage()!
