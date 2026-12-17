@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "13"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "14"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -40,7 +40,7 @@
     proofs: store.get("proofs", "refs"),
     psalms: store.get("psalms", true),
     chapters: store.get("chapters", true),
-    docProofs: store.get("docProofs", "full")
+    docProofs: store.get("docProofs", "refs")
   };
 
   var cache = {};
@@ -629,6 +629,7 @@
       var on = a.getAttribute("data-nav") === view || (view === "essay" && a.getAttribute("data-nav") === p[1]);
       a.classList.toggle("active", on);
     });
+    document.querySelectorAll(".nav-group-btn").forEach(function (b) { b.classList.toggle("active", view === "doc"); });
     closeMenus();
     var key = view + "/" + (p[1] || "");
     var same = key === lastView;

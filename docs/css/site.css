@@ -41,9 +41,10 @@ button { font: inherit; color: inherit; }
 .brand-kicker { font-family: var(--sans); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
 .brand-title { font-size: 1.45rem; font-weight: 500; white-space: nowrap; }
 .brand-sub { white-space: nowrap; }
-.primary-nav { display: flex; gap: 0; margin-left: auto; align-items: center; font-family: var(--sans); font-size: .85rem; }
-.primary-nav > a, .nav-group-btn { color: #fbf8f1; text-decoration: none; padding: .45rem .5rem; border-radius: 4px; white-space: nowrap; background: none; border: 0; cursor: pointer; }
-.primary-nav > a:hover, .nav-group-btn:hover, .primary-nav > a.active { background: rgba(255,255,255,.12); color: #fff; }
+.primary-nav { display: flex; gap: .3rem; margin-left: auto; align-items: center; font-family: var(--sans); font-size: .85rem; }
+.primary-nav > a, .nav-group-btn { color: #fbf8f1; text-decoration: none; padding: .4rem .5rem; border-radius: 4px; white-space: nowrap; background: none; border: 1px solid transparent; cursor: pointer; }
+.primary-nav > a:hover, .nav-group-btn:hover, .primary-nav > a.active, .nav-group-btn.active { background: rgba(255,255,255,.12); color: #fff; }
+.primary-nav > a.active, .nav-group-btn.active { border-color: #d4b26a; }
 .nav-group { position: relative; }
 .nav-group-btn::after { content: " ▾"; font-size: .7em; }
 .nav-menu { display: none; position: absolute; right: 0; top: calc(100% + .35rem); background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(31,27,22,.14); min-width: 19rem; padding: .35rem; }
