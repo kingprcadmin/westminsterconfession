@@ -1,2 +1,7 @@
 .claude/
 .DS_Store
+# iPhone app: the bundled copy of docs/ is rebuilt by tools/build_app_web.py
+ios/Westminster/Web/
+xcuserdata/
+*.xcuserstate
+DerivedData/

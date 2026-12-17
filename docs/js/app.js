@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "26"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "27"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -54,6 +54,11 @@
     return cache[name];
   }
   function loadDoc(id) { return load(DOCS[id].file); }
+
+  // ---------- The iPhone app ----------
+  // The app shows these pages inside its own tabs and passes a few requests (print, share, full screen) to iOS.
+  var IN_APP = document.documentElement.classList.contains("in-app");
+  function native(msg) { try { window.webkit.messageHandlers.app.postMessage(msg); return true; } catch (e) { return false; } }
 
   // ---------- Utilities ----------
   var app = document.getElementById("app");
@@ -612,6 +617,7 @@
     document.body.classList.add("music-full");
     host.scrollTop = 0;
     var root = document.documentElement;
+    if (IN_APP) { native({ type: "fullscreen", on: true }); setTimeout(function () { if (panel.redraw) panel.redraw(); }, 450); return; }
     // Real full screen and a landscape lock where the browser allows it (Android, iPad, desktop).
     // iPhone Safari allows neither, so CSS turns the music sideways while the phone is upright.
     var fs = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -633,6 +639,7 @@
     fullPanel = null;
     host.classList.remove("full-host");
     document.body.classList.remove("music-full");
+    if (IN_APP) native({ type: "fullscreen", on: false });
     if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -800,7 +807,7 @@
     var synth = new ABCJS.synth.CreateSynth();
     player = { panel: panel, el: el, synth: synth, timer: timer, btn: btn };
     btn.textContent = "Loading…";
-    synth.init({ visualObj: panel.visual, audioContext: ctx, millisecondsPerMeasure: panel.visual.millisecondsPerMeasure(), options: { program: 19 } })
+    synth.init({ visualObj: panel.visual, audioContext: ctx, millisecondsPerMeasure: panel.visual.millisecondsPerMeasure(), options: IN_APP ? { program: 19, soundFontUrl: "/sound/" } : { program: 19 } })
       .then(function () { return synth.prime(); })
       .then(function () {
         if (!player || player.synth !== synth) return;
@@ -821,6 +828,7 @@
     (wasNarrow && panel.wideDraw ? panel.wideDraw() : Promise.resolve()).then(function () {
       document.body.classList.add("printing-music");
       host.classList.add("print-host");
+      if (IN_APP) { window.__afterPrint = done; native({ type: "print", title: document.title }); return; }
       window.addEventListener("afterprint", done);
       window.print();
     });
@@ -944,6 +952,8 @@
     document.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { if (p.redraw) p.redraw(); });
   }
   if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", applyLook);
+  window.addEventListener("storage", function (e) { if (/^wh\.(theme|textSize)$/.test(e.key || "")) applyLook(); });
+  window.__applyLook = applyLook;
   applyLook();
 
   // Everything the site needs to work with no connection: the texts, the music, and the organ notes the player uses.
@@ -991,7 +1001,7 @@
     return offlineJob;
   }
   // When the site is updated, refresh the offline copy quietly for anyone who saved one.
-  if (store.get("offline", null) && store.get("offline", null) !== DATA_VERSION && navigator.onLine !== false) {
+  if (!IN_APP && store.get("offline", null) && store.get("offline", null) !== DATA_VERSION && navigator.onLine !== false) {
     setTimeout(function () { saveOffline().catch(function () {}); }, 6000);
   }
 
@@ -1009,11 +1019,11 @@
       '<p class="set-sample">Man\'s chief end is to glorify God, and to enjoy him forever.</p></section>' +
       '<section class="set-card"><h2>Appearance</h2>' + segmented("theme", THEMES, store.get("theme", "light")) +
       '<p class="set-note">Dark is easier on the eyes for evening worship. “Match this device” follows your phone or computer.</p></section>' +
-      '<section class="set-card"><h2>Use without a connection</h2>' +
+      (IN_APP ? '<p class="set-note">Everything in this app works without a connection.</p></div>' : '<section class="set-card"><h2>Use without a connection</h2>' +
       '<p class="set-note">Save the whole site to this device: every document, all 150 psalms with their tunes, and the organ sound for playing them. It takes about 6 MB.</p>' +
       '<p class="off-status">' + (saved ? "✓ Saved on this device. It updates itself when the site changes." : "Not saved yet. Pages you have opened are kept, but not the rest.") + "</p>" +
       '<div class="off-bar" hidden><span></span></div>' +
-      '<button type="button" class="btn off-save">' + (saved ? "Check the offline copy" : "Save everything to this device") + "</button></section></div>";
+      '<button type="button" class="btn off-save">' + (saved ? "Check the offline copy" : "Save everything to this device") + "</button></section></div>");
     app.querySelectorAll("[data-size]").forEach(function (b) {
       b.addEventListener("click", function () { store.set("textSize", b.getAttribute("data-size")); applyLook(); renderSettings(); });
     });
@@ -1021,7 +1031,7 @@
       b.addEventListener("click", function () { store.set("theme", b.getAttribute("data-theme")); applyLook(); renderSettings(); });
     });
     var btn = app.querySelector(".off-save"), bar = app.querySelector(".off-bar"), status = app.querySelector(".off-status");
-    btn.addEventListener("click", function () {
+    if (btn) btn.addEventListener("click", function () {
       btn.disabled = true; bar.hidden = false; status.textContent = "Saving…";
       saveOffline(function (d, n) { bar.firstChild.style.width = Math.round(d / n * 100) + "%"; status.textContent = "Saving… " + d + " of " + n + " files"; }).then(function () {
         status.textContent = "✓ Saved on this device. It updates itself when the site changes.";
@@ -1114,7 +1124,9 @@
       });
     });
     app.querySelector(".mem-export").addEventListener("click", function () {
-      var blob = new Blob([JSON.stringify({ kind: "westminster-memory", saved: new Date().toISOString(), memory: mem }, null, 1)], { type: "application/json" });
+      var backup = JSON.stringify({ kind: "westminster-memory", saved: new Date().toISOString(), memory: mem }, null, 1);
+      if (IN_APP && native({ type: "share", name: "catechism-memory-backup.json", text: backup })) return;
+      var blob = new Blob([backup], { type: "application/json" });
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "catechism-memory-backup.json";
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     });
@@ -1214,6 +1226,34 @@
     app.querySelector(".mem-skip").addEventListener("click", function () { p.i++; p.shown = false; renderMemory(); });
   }
 
+  // ---------- Standards (the app's third tab) ----------
+  function renderStandards() {
+    setTitle("Confessional Standards");
+    var row = function (href, title, text) { return '<a class="std-row" href="' + href + '"><span><b>' + title + "</b><small>" + text + "</small></span></a>"; };
+    app.innerHTML = '<div class="standards"><p class="eyebrow">Confessional Standards</p><h1>The Westminster Standards</h1>' +
+      '<form class="std-search" role="search"><input type="search" placeholder="Search the Standards and Psalms" aria-label="Search the Standards and Psalms" enterkeyhint="search"></form>' +
+      '<a class="std-harmony" href="/harmony/"><b>The Harmony</b><span>All of the Standards side by side under each head of doctrine, with the proofs and psalms.</span></a>' +
+      '<h2>The Standards</h2><div class="std-list">' +
+      row("/confession/", "The Confession of Faith", "Thirty-three chapters, with the proofs") +
+      row("/larger-catechism/", "The Larger Catechism", "196 questions") +
+      row("/shorter-catechism/", "The Shorter Catechism", "107 questions") +
+      row("/doc/fpcg/", "The Form of Presbyterial Church Government", "The government of the church") +
+      row("/doc/dpw/", "The Directory for the Publick Worship of God", "The order of public worship") +
+      row("/doc/dfw/", "The Directory for Family Worship", "Worship in the household") +
+      row("/doc/ssk/", "The Sum of Saving Knowledge", "The doctrine of salvation, and its use") +
+      '</div><h2>Further reading</h2><div class="std-list">' +
+      row("/essay/gebbie/", "Experimental Religion", "Douglas Gebbie") +
+      row("/essay/murray/", "Psalmody", "The Minority Report of John Murray and William Young") +
+      '</div><h2>This app</h2><div class="std-list">' +
+      row("/about/", "About", "Sources, credits and permissions") +
+      row("/privacy/", "Privacy", "Nothing personal is collected") +
+      "</div></div>";
+    app.querySelector(".std-search").addEventListener("submit", function (e) {
+      e.preventDefault(); var q = this.querySelector("input").value.trim(); if (q) navigate("/search/" + encodeURIComponent(q));
+    });
+    window.scrollTo(0, 0);
+  }
+
   // ---------- Privacy ----------
   function renderPrivacy() {
     setTitle("Privacy");
@@ -1298,6 +1338,7 @@
     if (view === "search") return renderSearch(decodeURIComponent(p.slice(1).join("/"))).catch(fail);
     if (view === "about") return renderAbout();
     if (view === "settings") return renderSettings();
+    if (view === "standards") return renderStandards();
     if (view === "privacy") return renderPrivacy();
     if (view === "memory") { memView = { member: null, practice: null, filter: "all" }; return renderMemory().then(function () { window.scrollTo(0, 0); }).catch(fail); }
     if (view === "home") return renderHome();

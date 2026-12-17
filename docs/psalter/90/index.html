@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "26";
+    var V = "27";
     if (!window.fetch) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -22,6 +22,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#5b1f1f">
 <script>document.documentElement.classList.add("js");
+  if (/WestminsterApp/.test(navigator.userAgent)) document.documentElement.classList.add("in-app");
   (function () { try { var d = document.documentElement, g = function (k, v) { var x = localStorage.getItem("wh." + k); return x === null ? v : JSON.parse(x); };
     d.setAttribute("data-size", g("textSize", "m")); var t = g("theme", "light");
     if (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) d.setAttribute("data-theme", "dark"); } catch (e) {} })();</script>
@@ -38,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=26">
+<link rel="stylesheet" href="/css/site.css?v=27">
 </head>
 <body>
 <header class="masthead">
@@ -106,6 +107,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="/js/app.js?v=26"></script>
+<script src="/js/app.js?v=27"></script>
 </body>
 </html>

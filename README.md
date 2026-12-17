@@ -29,3 +29,16 @@ Psalter pages can show each psalm set to music, with the words under the notes, 
   (not started, working, memorized). Progress stays in the browser's localStorage; the page can save and restore a backup file.
 - `/privacy/` is the privacy policy (the text lives in `PRIVACY_HTML` in `app.js`; `build_pages.py` copies it into the static page).
 - App icons: `docs/img/app-icon-1024.png` (App Store, no transparency) and `app-icon.svg` (source).
+
+## iPhone app (ios/)
+
+A SwiftUI app with three tabs (Psalter, Catechesis, Standards), each showing the site's pages from
+files bundled in the app, so everything works offline. Fonts and the organ notes live in `ios/vendor/`.
+
+    sh tools/bump-version.sh          # as for the website
+    python3 tools/build_app_web.py    # copies docs/ into ios/Westminster/Web
+    open ios/Westminster/Westminster.xcodeproj
+
+Inside the app the page gets the class `in-app` (the user agent contains `WestminsterApp`): the site
+header and footer are hidden, and print, share and full-screen requests go to iOS through
+`window.webkit.messageHandlers.app`.

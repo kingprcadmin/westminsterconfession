@@ -1,0 +1,90 @@
+import SwiftUI
+
+enum AppTab: Hashable { case psalter, catechesis, standards }
+
+struct ContentView: View {
+    @State private var tab: AppTab = .psalter
+    @StateObject private var psalter = WebModel(start: "/psalter/")
+    @StateObject private var catechesis = WebModel(start: "/memory/")
+    @StateObject private var standards = WebModel(start: "/standards/")
+    @State private var showSettings = false
+    @AppStorage("theme") private var theme = "light"
+
+    var body: some View {
+        TabView(selection: $tab) {
+            WebTab(model: psalter, rootTitle: "Psalter", showSettings: $showSettings)
+                .tabItem { Label("Psalter", systemImage: "music.note.list") }
+                .tag(AppTab.psalter)
+            WebTab(model: catechesis, rootTitle: "Catechesis", showSettings: $showSettings)
+                .tabItem { Label("Catechesis", systemImage: "checklist") }
+                .tag(AppTab.catechesis)
+            WebTab(model: standards, rootTitle: "Standards", showSettings: $showSettings)
+                .tabItem { Label("Standards", systemImage: "book.closed") }
+                .tag(AppTab.standards)
+        }
+        .tint(Color("AccentColor"))
+        .preferredColorScheme(theme == "dark" ? .dark : theme == "light" ? .light : nil)
+        .sheet(isPresented: $showSettings, onDismiss: refreshLook) {
+            SettingsSheet()
+        }
+        .onAppear { psalter.onTheme = { theme = $0 } }
+    }
+
+    private func refreshLook() {
+        [psalter, catechesis, standards].forEach { $0.reapplyLook() }
+        psalter.readTheme()
+    }
+}
+
+struct WebTab: View {
+    @ObservedObject var model: WebModel
+    let rootTitle: String
+    @Binding var showSettings: Bool
+
+    var body: some View {
+        NavigationStack {
+            WebView(model: model)
+                .ignoresSafeArea(.container, edges: model.isFullscreen ? .all : .bottom)
+                .navigationTitle(model.canGoBack ? model.title : rootTitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(Color("Oxblood"), for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        if model.canGoBack {
+                            Button { model.goBack() } label: {
+                                Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+                            }
+                            .tint(.white)
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showSettings = true } label: { Image(systemName: "textformat.size") }
+                            .tint(.white)
+                            .accessibilityLabel("Settings")
+                    }
+                }
+                .toolbar(model.isFullscreen ? .hidden : .visible, for: .navigationBar)
+                .toolbar(model.isFullscreen ? .hidden : .visible, for: .tabBar)
+                .statusBarHidden(model.isFullscreen)
+        }
+    }
+}
+
+struct SettingsSheet: View {
+    @StateObject private var model = WebModel(start: "/settings/")
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            WebView(model: model)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                }
+        }
+    }
+}

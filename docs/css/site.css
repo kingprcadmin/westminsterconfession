@@ -416,7 +416,7 @@ body.music-full .full-host .m-exit { display: inline-block; }
 body.music-full .full-host .score { margin: 0; padding-top: .8rem; }
 /* iPhone held upright: turn the music sideways so it reads in landscape */
 @media (orientation: portrait) and (max-width: 700px) {
-  body.music-full .psalm-version.full-host { inset: auto; top: 0; left: 100vw; width: 100vh; height: 100vw; width: 100dvh; transform-origin: top left; transform: rotate(90deg); }
+  html:not(.in-app) body.music-full .psalm-version.full-host { inset: auto; top: 0; left: 100vw; width: 100vh; height: 100vw; width: 100dvh; transform-origin: top left; transform: rotate(90deg); }
 }
 @media (max-width: 700px) { .m-full { flex-basis: 100%; } }
 
@@ -541,3 +541,26 @@ html[data-theme="dark"] .k2 { color: #8fd0a3; } html[data-theme="dark"] .k1 { co
 }
 @media (max-width: 860px) { .home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .home-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Inside the iPhone app ---------- */
+.in-app .masthead, .in-app .site-footer { display: none; }
+.in-app main { padding-top: 1.2rem; }
+html.in-app { scroll-padding-top: .5rem; }
+.in-app body { -webkit-tap-highlight-color: transparent; }
+.in-app .harmony .toolbar, .in-app .toolbar { top: 0; }
+.standards { max-width: 44rem; }
+.standards h2 { font-size: .78rem; font-family: var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; margin: 1.8rem 0 .5rem; }
+.std-search input { width: 100%; font: inherit; font-family: var(--sans); font-size: 16px; padding: .65rem 1rem; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink); margin: .4rem 0 1rem; }
+.std-harmony { display: block; text-decoration: none; background: var(--accent); color: #fff; border-radius: var(--radius); padding: 1rem 1.2rem; border-bottom: 3px solid #d4b26a; }
+.std-harmony b { display: block; font-size: 1.35rem; font-weight: 500; }
+.std-harmony span { font-family: var(--sans); font-size: .85rem; opacity: .9; }
+.std-harmony:hover { color: #fff; }
+html[data-theme="dark"] .std-harmony { background: #5a1f1c; }
+.std-list { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+.std-row { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; text-decoration: none; color: var(--ink); border-top: 1px solid var(--rule); }
+.std-row:first-child { border-top: 0; }
+.std-row span { flex: 1; display: flex; flex-direction: column; }
+.std-row b { font-weight: 500; font-size: 1.08rem; }
+.std-row small { font-family: var(--sans); font-size: .78rem; color: var(--ink-3); }
+.std-row::after { content: "›"; color: var(--ink-3); font-size: 1.4rem; line-height: 1; }
+.std-row:hover, .std-row:active { background: var(--paper-2); color: var(--ink); }
