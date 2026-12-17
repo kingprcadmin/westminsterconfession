@@ -398,3 +398,24 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 .m-back:hover { border-color: var(--navy); }
 @media (max-width: 700px) { .m-back { width: 100%; padding: .6rem .9rem; font-size: .9rem; } }
 @media print { body.printing-music .m-back, body.printing-music .psalm-index { display: none !important; } }
+
+/* Full screen music */
+.m-exit { display: none; }
+body.music-full { overflow: hidden; }
+body.music-full .masthead { display: none; }
+body.music-full .psalm-version.full-host { position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 0 0 2rem; border: 0; background: var(--paper);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+body.music-full .full-host > :not(.music-panel) { display: none !important; }
+body.music-full .full-host .music-panel { margin: 0; border: 0; border-radius: 0; background: var(--paper); padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left)); }
+body.music-full .full-host .m-back, body.music-full .full-host .music-credit { display: none; }
+body.music-full .full-host .music-tools { position: sticky; top: 0; z-index: 2; background: var(--paper); margin: 0 -1rem; padding: .5rem 1rem; border-bottom: 1px solid var(--rule); }
+body.music-full .full-host .music-tools label, body.music-full .full-host .m-print, body.music-full .full-host .m-full { display: none; }
+body.music-full .full-host .music-btns { width: 100%; margin: 0; }
+body.music-full .full-host .music-btns button { flex: 1; padding: .45rem .4rem; }
+body.music-full .full-host .m-exit { display: inline-block; }
+body.music-full .full-host .score { margin: 0; padding-top: .8rem; }
+/* iPhone held upright: turn the music sideways so it reads in landscape */
+@media (orientation: portrait) and (max-width: 700px) {
+  body.music-full .psalm-version.full-host { inset: auto; top: 0; left: 100vw; width: 100vh; height: 100vw; width: 100dvh; transform-origin: top left; transform: rotate(90deg); }
+}
+@media (max-width: 700px) { .m-full { flex-basis: 100%; } }

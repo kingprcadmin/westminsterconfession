@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "20"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "21"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -602,6 +602,54 @@
     psalm.stanzaToNames.forEach(function (nm, k) { if (val(nm, true) <= hi) to = k; });
     return from >= 0 && to >= from ? [from, to] : null;
   }
+  // ---- Full screen: only the music, in landscape ----
+  var fullPanel = null, wakeLock = null;
+  function enterFull(panel) {
+    if (fullPanel) return;
+    fullPanel = panel;
+    var host = panel.closest(".psalm-version");
+    host.classList.add("full-host");
+    document.body.classList.add("music-full");
+    host.scrollTop = 0;
+    var root = document.documentElement;
+    // Real full screen and a landscape lock where the browser allows it (Android, iPad, desktop).
+    // iPhone Safari allows neither, so CSS turns the music sideways while the phone is upright.
+    var fs = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (fs && !/iPhone|iPod/.test(navigator.userAgent)) {
+      try {
+        var p = fs.call(root, { navigationUI: "hide" });
+        if (p && p.then) p.then(function () {
+          if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    // Keep the screen awake while singing.
+    if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+    setTimeout(function () { if (panel.redraw) panel.redraw(); }, 120);
+  }
+  function exitFull() {
+    if (!fullPanel) return;
+    var panel = fullPanel, host = panel.closest(".psalm-version");
+    fullPanel = null;
+    host.classList.remove("full-host");
+    document.body.classList.remove("music-full");
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+    setTimeout(function () {
+      if (panel.redraw) panel.redraw();
+      var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
+      window.scrollTo(0, top);
+    }, 120);
+  }
+  document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && fullPanel) exitFull(); });
+  document.addEventListener("webkitfullscreenchange", function () { if (!document.webkitFullscreenElement && fullPanel) exitFull(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fullPanel) exitFull(); });
+  document.addEventListener("visibilitychange", function () {
+    if (fullPanel && document.visibilityState === "visible" && navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+  });
+
   function stopMusic() {
     if (!player) return;
     try { player.synth.stop(); } catch (e) {}
@@ -650,7 +698,7 @@
           '<label>Tune <select class="m-tune"><optgroup label="Recommended">' + v.recIds.map(function (k) { return opt(k, v.recNames[k]); }).join("") + "</optgroup>" +
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
           '<label>Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
-          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button></span>' +
+          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-full">Full screen</button><button type="button" class="m-exit">Exit full screen</button></span>' +
         "</div>" +
         '<div class="score" role="img" aria-label="Music for Psalm ' + n + '"><p class="music-loading">Loading the music…</p></div>' +
         '<p class="music-credit">' + MUSIC_CREDIT + "</p>";
@@ -675,6 +723,8 @@
         if (window.scrollY > top) window.scrollTo(0, top);
       });
       panel.querySelector(".m-print").addEventListener("click", function () { printMusic(panel); });
+      panel.querySelector(".m-full").addEventListener("click", function () { enterFull(panel); });
+      panel.querySelector(".m-exit").addEventListener("click", function () { exitFull(); });
       panel.querySelector(".m-play").addEventListener("click", function (e) { togglePlay(panel, e.target); });
       redraw().then(function () { if (!wasOpen) toHost(); });
     }).catch(function () {
@@ -906,6 +956,7 @@
   }
   var lastView = null;
   function go() {
+    exitFull();
     stopMusic();
     var p = route();
     var view = p[0];
