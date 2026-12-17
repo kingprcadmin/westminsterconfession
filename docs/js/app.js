@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "48"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "49"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -584,7 +584,7 @@
       var curProofs = standalone ? state.docProofs : state.proofs;
       var proofBar = hasProofs ? '<div class="tool doc-proofs">' + '<div class="toggle-proofs seg" role="group" aria-label="Proof texts">' + PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (curProofs === m.id) + '">' + esc(m.label) + "</button>"; }).join("") + '</div><span class="tool-label">Proof Texts</span></div>' : "";
       app.innerHTML = '<div class="page-head"><p class="eyebrow"><a href="/">The Westminster Standards</a></p><h1>' + esc(meta.title) + "</h1></div>" +
-        '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body">' + proofBar + body + "</article></div>";
+        '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body' + (hasProofs && curProofs === "off" ? " proofs-off" : "") + '">' + proofBar + body + "</article></div>";
       app.querySelectorAll("[data-proofs]").forEach(function (b) { b.addEventListener("click", function () { changeOption(standalone ? "docProofs" : "proofs", b.getAttribute("data-proofs")); }); });
       var goPage = function (k) { docPage[id] = +k; renderDoc(id, null, standalone).then(function () { window.scrollTo(0, 0); }); };
       var jump = app.querySelector(".doc-jump");
