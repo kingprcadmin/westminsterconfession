@@ -1,0 +1,663 @@
+/* A Harmony of the Westminster Standards — single-page app (no build step). */
+(function () {
+  "use strict";
+  var DATA_VERSION = "4"; // bump when data files change, so returning visitors get fresh copies
+
+  // ---------- Document registry ----------
+  var DOCS = {
+    wcf:  { file: "wcf",  short: "Confession", title: "The Westminster Confession of Faith", abbr: "WCF" },
+    lc:   { file: "lc",   short: "Larger Catechism", title: "The Larger Catechism", abbr: "LC" },
+    sc:   { file: "sc",   short: "Shorter Catechism", title: "The Shorter Catechism", abbr: "SC" },
+    fpcg: { file: "form-of-government", short: "Form of Government", title: "The Form of Presbyterial Church-Government", abbr: "FPCG" },
+    dpw:  { file: "directory-publick-worship", short: "Directory for Publick Worship", title: "The Directory for the Publick Worship of God", abbr: "DPW" },
+    dfw:  { file: "directory-family-worship", short: "Directory for Family-Worship", title: "The Directory for Family-Worship", abbr: "DFW" },
+    ssk:  { file: "sum-of-saving-knowledge", short: "Sum of Saving Knowledge", title: "The Sum of Saving Knowledge", abbr: "SSK" }
+  };
+  var OTHER = ["fpcg", "dpw", "dfw", "ssk"];
+  var ESSAYS = {
+    gebbie: { file: "gebbie", eyebrow: "Experimental Religion" },
+    murray: { file: "murray-minority-report", eyebrow: "Psalmody" }
+  };
+
+  var MODES = [
+    { id: "wcf", label: "Confession", note: "The Confession of Faith alone, chapter by chapter." },
+    { id: "cat", label: "Confession & Catechisms", note: "The Confession beside the Larger and Shorter Catechisms." },
+    { id: "all", label: "All the Standards", note: "Adds the Form of Presbyterial Church-Government, both Directories, and the Sum of Saving Knowledge beneath each head of doctrine." }
+  ];
+  var PROOF_MODES = [
+    { id: "off", label: "Hidden" },
+    { id: "refs", label: "References" },
+    { id: "full", label: "Full text" }
+  ];
+
+  // ---------- State ----------
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem("wh." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem("wh." + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var state = {
+    mode: store.get("mode", "cat"),
+    proofs: store.get("proofs", "refs"),
+    psalms: store.get("psalms", true)
+  };
+
+  var cache = {};
+  function load(name) {
+    if (!cache[name]) {
+      cache[name] = fetch("data/" + name + ".json?v=" + DATA_VERSION).then(function (r) {
+        if (!r.ok) throw new Error("Could not load " + name);
+        return r.json();
+      });
+    }
+    return cache[name];
+  }
+  function loadDoc(id) { return load(DOCS[id].file); }
+
+  // ---------- Utilities ----------
+  var app = document.getElementById("app");
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  // Allow only a few inline tags from fetched HTML.
+  var ALLOWED = { EM: 1, I: 1, STRONG: 1, B: 1, SUP: 1, SUB: 1, BR: 1, SMALL: 1 };
+  function clean(html) {
+    var t = document.createElement("template");
+    t.innerHTML = String(html || "");
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
+        if (ch.nodeType === 1) {
+          walk(ch);
+          if (!ALLOWED[ch.tagName]) {
+            while (ch.firstChild) ch.parentNode.insertBefore(ch.firstChild, ch);
+            ch.parentNode.removeChild(ch);
+          } else {
+            Array.prototype.slice.call(ch.attributes).forEach(function (a) { ch.removeAttribute(a.name); });
+          }
+        } else if (ch.nodeType !== 3) {
+          ch.parentNode.removeChild(ch);
+        }
+      });
+    })(t.content);
+    return t.innerHTML;
+  }
+  function stripTags(html) { var d = document.createElement("div"); d.innerHTML = clean(html); return d.textContent; }
+  function expand(spec) {
+    var out = [];
+    String(spec || "").split(",").forEach(function (p) {
+      p = p.trim(); if (!p) return;
+      var m = p.split("-"); var a = +m[0], b = +(m[1] || m[0]);
+      for (var i = a; i <= b; i++) out.push(i);
+    });
+    return out;
+  }
+  function roman(n) {
+    var r = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]], s = "";
+    var big = [[50, "L"], [40, "XL"]];
+    big.concat(r).forEach(function (x) { while (n >= x[0]) { s += x[1]; n -= x[0]; } });
+    return s;
+  }
+  function h(tag, attrs, html) {
+    var a = "";
+    for (var k in attrs) if (attrs[k] != null && attrs[k] !== false) a += " " + k + '="' + esc(attrs[k]) + '"';
+    return "<" + tag + a + ">" + (html || "") + "</" + tag + ">";
+  }
+  function tagRefs(el) {
+    try { if (window.refTagger && typeof window.refTagger.tag === "function") window.refTagger.tag(el || app); } catch (e) {}
+  }
+  function setTitle(t) { document.title = t ? t + " — The Westminster Standards" : "The Westminster Standards — Presbyterian Reformed Church"; }
+
+  // ---------- Footnotes & proofs ----------
+  // Text from the PDFs carries {{fn:N}} markers.
+  function withMarkers(text, doc) {
+    return esc(text).replace(/\{\{fn:(\d+)\}\}/g, function (_, n) {
+      return '<sup class="fn"><button type="button" data-doc="' + doc + '" data-fn="' + n + '" aria-expanded="false" aria-label="' + (doc === "sc" ? "Proofs for Q. " + n : "Proof " + n) + '">' + (doc === "sc" ? "†" : n) + "</button></sup>";
+    });
+  }
+  function markersIn(text) {
+    var out = [], re = /\{\{fn:(\d+)\}\}/g, m;
+    while ((m = re.exec(text))) out.push(+m[1]);
+    return out;
+  }
+  function prePhrase(pre) {
+    return esc(pre.replace(/^SEE\b/, "See").replace(/^\(\s*$/, "").replace(/[,(]\s*$/, ""));
+  }
+  function renderNote(doc, n, notes) {
+    var note = notes[n]; if (!note) return "";
+    var refs = note.refs || [];
+    var labels = [];
+    if (note.pre) labels.push('<span class="proof-pre">' + prePhrase(note.pre) + "</span>");
+    refs.forEach(function (r) {
+      var lab = (r.prefix ? r.prefix + " " : "") + r.label + (r.note ? " " + r.note : "");
+      labels.push('<span class="ref">' + esc(lab) + "</span>");
+    });
+    var body = refs.map(function (r) {
+      var txt;
+      if (r.verses) {
+        if (!r.verses.length) return "";
+        txt = r.verses.map(function (v, i) { return (i ? " <sup>" + v.v + "</sup>" : "") + esc(v.t); }).join("");
+      } else {
+        txt = esc(r.text || "");
+      }
+      if (!txt) return "";
+      return '<p class="proof-text no-reftag"><span class="vref">' + esc(r.label) + "</span>" + txt + "</p>";
+    }).join("");
+    return '<div class="proof" id="' + doc + "-fn-" + n + '">' + (doc === "sc" ? "" : '<span class="proof-n">' + n + "</span>") + '<span class="proof-refs">' + labels.join("; ") + "</span>" + body + "</div>";
+  }
+  function renderProofs(doc, text, notes, forceMode) {
+    var mode = forceMode || state.proofs;
+    if (mode === "off") return "";
+    var ns = markersIn(text);
+    if (!ns.length) return "";
+    return '<div class="proofs' + (mode === "refs" ? " refs-only" : "") + '">' + ns.map(function (n) { return renderNote(doc, n, notes); }).join("") + "</div>";
+  }
+
+  // Click a footnote number: show that proof (with full text) just below its paragraph.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("sup.fn button");
+    if (!b) return;
+    var doc = b.getAttribute("data-doc"), n = +b.getAttribute("data-fn");
+    var host = b.closest("[data-proof-host]");
+    if (!host) return;
+    var existing = host.querySelector('.proofs.single[data-n="' + n + '"]');
+    if (existing) { existing.remove(); b.setAttribute("aria-expanded", "false"); return; }
+    loadDoc(doc).then(function (data) {
+      var div = document.createElement("div");
+      div.className = "proofs single"; div.setAttribute("data-n", n);
+      div.innerHTML = renderNote(doc, n, data.notes);
+      host.appendChild(div);
+      b.setAttribute("aria-expanded", "true");
+      tagRefs(div);
+    });
+  });
+
+  // ---------- Text renderers for each document ----------
+  function wcfSection(wcf, ch, sec, opts) {
+    var chap = wcf.chapters[ch - 1]; if (!chap) return "";
+    var s = chap.sections[sec - 1]; if (!s) return "";
+    var body;
+    if (ch === 1 && sec === 2) {
+      // The canon is a list of books.
+      var lines = s.text.split("\n");
+      var intro = [], books = [], tail = [];
+      lines.forEach(function (l) {
+        l = l.trim(); if (!l) return;
+        if (/^All which/.test(l) || tail.length) tail.push(l);
+        else if (/^(Under the name|Old and New|Of the Old|Of the New|The Gospels|Paul's)/.test(l) && !books.length) intro.push(l);
+        else books.push(l);
+      });
+      body = withMarkers(intro.join(" "), "wcf") + '<ul class="canon">' + books.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul>" + withMarkers(tail.join(" "), "wcf");
+    } else {
+      body = withMarkers(s.text, "wcf");
+    }
+    var label = (opts && opts.full) ? roman(ch) + "." + s.roman : s.roman + ".";
+    return '<div class="para" data-proof-host id="wcf-' + ch + "-" + sec + '"><p class="para"><span class="para-num">' + label + "</span>" + body + "</p>" + renderProofs("wcf", s.text, wcf.notes) + "</div>";
+  }
+  function qaBlock(doc, data, n) {
+    var q = data.questions[n - 1]; if (!q) return "";
+    var all = q.q + " " + q.a;
+    return '<div class="qa" data-proof-host id="' + doc + "-" + n + '"><p class="q"><span class="qn">Q. ' + n + "</span>" + withMarkers(q.q, doc) + '</p><p class="a">' + withMarkers(q.a, doc) + "</p>" + renderProofs(doc, all, data.notes) + "</div>";
+  }
+  function parseWcfRefs(list) {
+    // ["1.6-7", "2.3"] -> [[1,6],[1,7],[2,3]]
+    var out = [];
+    (list || []).forEach(function (r) {
+      var p = r.split("."); var ch = +p[0];
+      expand(p[1]).forEach(function (s) { out.push([ch, s]); });
+    });
+    return out;
+  }
+
+  // ---------- Psalms ----------
+  function psalmVersesHtml(ps, range, opts) {
+    // Lay out the sung stanzas (usually four lines), stacked vertically.
+    opts = opts || {};
+    var vs = ps.versions[opts.version || 0] || ps.versions[0];
+    var a = range ? range[0] : 0, b = range ? range[1] : 1e9;
+    var sectionOf = {};
+    vs.verses.forEach(function (v) { if (v.section) sectionOf[v.n] = v.section; });
+    var cur = 1, lastSection = null, out = "";
+    (vs.stanzas || []).forEach(function (st, i) {
+      var nums = [], lines = st.map(function (ln) {
+        if (ln[0] != null) cur = ln[0];
+        nums.push(cur);
+        return "<span>" + esc(ln[1]) + "</span>";
+      }).join("");
+      var inRange = nums.some(function (n) { return n >= a && n <= b; });
+      if (!opts.whole && !inRange) return;
+      var sec = sectionOf[nums[0]];
+      if (sec && sec !== lastSection) { out += '<div class="section-label">' + esc(sec) + "</div>"; lastSection = sec; }
+      var hl = opts.whole && range && inRange ? " hl" : "";
+      out += '<div class="stanza' + hl + '"><span class="vn">' + (i + 1) + '</span><div class="lines">' + lines + "</div></div>";
+    });
+    return '<div class="stanzas">' + out + "</div>";
+  }
+  function psalmRangeLabel(p) {
+    return "Psalm " + p.n + (p.v ? " · vv. " + p.v[0] + (p.v[1] !== p.v[0] ? "–" + p.v[1] : "") : "");
+  }
+  function singStrip(row) {
+    if (!state.psalms || !row.psalms || !row.psalms.length) return "";
+    var chips = row.psalms.map(function (p, i) {
+      return '<button type="button" class="chip no-reftag" data-psalm="' + p.n + '" data-range="' + (p.v ? p.v.join("-") : "") + '" aria-expanded="false" title="' + esc(p.why || "") + '">' + esc(psalmRangeLabel(p)) + "</button>";
+    }).join(" ");
+    return '<div class="sing"><div class="sing-head"><p class="sing-label">Sing · 1650 Psalter</p>' + chips + '</div><div class="psalm-inline"></div></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var chip = e.target.closest && e.target.closest(".chip[data-psalm]");
+    if (!chip) return;
+    var strip = chip.closest(".sing"); var box = strip.querySelector(".psalm-inline");
+    var open = chip.getAttribute("aria-expanded") === "true";
+    strip.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-expanded", "false"); });
+    if (open) { box.innerHTML = ""; return; }
+    chip.setAttribute("aria-expanded", "true");
+    var n = +chip.getAttribute("data-psalm"); var r = chip.getAttribute("data-range");
+    var range = r ? r.split("-").map(Number) : null;
+    load("psalter").then(function (psalter) {
+      var ps = psalter[n - 1];
+      box.innerHTML = '<div class="psalm no-reftag"><p class="psalm-meta">Psalm ' + n + (ps.versions[0].meter ? " · " + esc(ps.versions[0].meter) : "") + ' · <a href="#/psalter/' + n + '">Whole psalm →</a></p>' + psalmVersesHtml(ps, range) + "</div>";
+    });
+  });
+
+  // ---------- Harmony view ----------
+  function readingStrip(row) {
+    if (!row.reading || !row.reading.length) return "";
+    var names = { gebbie: "Gebbie, Experimental Religion", murray: "Murray & Young, Minority Report on Psalmody" };
+    return '<div class="reading"><p class="sing-label reading-label">Further reading</p>' + row.reading.map(function (r) {
+      return '<a class="read-link" href="#/essay/' + r.essay + "/" + esc(r.section) + '">' + esc(names[r.essay] || r.essay) + " · " + esc(r.section.replace(/-/g, " ")) + "</a>";
+    }).join("") + "</div>";
+  }
+  function relatedBlock(row, docs, openFirst) {
+    if (state.mode !== "all") return "";
+    var cards = [];
+    OTHER.forEach(function (id) {
+      (row[id] || []).forEach(function (secId) {
+        var d = docs[id]; if (!d) return;
+        var sec = d.sections.filter(function (s) { return s.id === secId; })[0];
+        if (!sec) return;
+        var paras = sec.paragraphs.map(function (p) { return "<p>" + clean(p) + "</p>"; }).join("");
+        cards.push('<details class="rel"' + (openFirst && !cards.length ? " open" : "") + '><summary><span class="rel-doc">' + esc(DOCS[id].short) + '</span><span class="rel-title">' + esc(sec.heading) + '</span></summary><div class="rel-body">' + paras + '<p class="rel-more"><a href="#/doc/' + id + "/" + esc(sec.id) + '">Read in context →</a></p></div></details>');
+      });
+    });
+    if (!cards.length) return "";
+    return '<div class="related"><p class="related-label">Also in the Standards</p><div class="rel-grid">' + cards.join("") + "</div></div>";
+  }
+
+  function renderHarmony(focus) {
+    setTitle("Harmony");
+    var needs = [load("harmony"), loadDoc("wcf")];
+    if (state.mode !== "wcf") needs.push(loadDoc("lc"), loadDoc("sc"));
+    if (state.mode === "all") OTHER.forEach(function (id) { needs.push(loadDoc(id).catch(function () { return null; })); });
+    app.innerHTML = '<p class="loading">Loading the Standards…</p>';
+    return Promise.all(needs).then(function (res) {
+      var harmony = res[0], wcf = res[1], lc = res[2], sc = res[3];
+      var docs = {};
+      if (state.mode === "all") OTHER.forEach(function (id, i) { docs[id] = res[4 + i]; });
+
+      var rows = harmony.rows.filter(function (r) {
+        if (state.mode === "wcf") return r.wcf && r.wcf.length;
+        if (state.mode === "cat") return (r.wcf && r.wcf.length) || r.lc || r.sc;
+        return true;
+      });
+      var groups = [];
+      rows.forEach(function (r) {
+        var g = groups[groups.length - 1];
+        if (!g || g.title !== r.group) { g = { title: r.group, rows: [] }; groups.push(g); }
+        g.rows.push(r);
+      });
+
+      var modeBtns = MODES.map(function (m) { return '<button type="button" data-mode="' + m.id + '" aria-pressed="' + (state.mode === m.id) + '">' + esc(m.label) + "</button>"; }).join("");
+      var proofBtns = PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (state.proofs === m.id) + '">' + esc(m.label) + "</button>"; }).join("");
+      var modeNote = MODES.filter(function (m) { return m.id === state.mode; })[0].note;
+
+      var toc = '<nav class="toc" aria-label="Heads of doctrine"><ol>' + groups.map(function (g, i) {
+        var m = g.title.match(/^([IVXL]+)\.\s*(.*)$/);
+        var num = m ? m[1] : "";
+        var t = m ? m[2] : g.title;
+        return '<li><a href="#/harmony/g' + i + '" data-target="g' + i + '"><span class="num">' + num + "</span>" + esc(t) + "</a></li>";
+      }).join("") + "</ol></nav>";
+
+      var cols = state.mode === "wcf" ? 1 : 3;
+      var body = groups.map(function (g, gi) {
+        return '<section class="group" id="g' + gi + '"><h2 class="group-title">' + esc(g.title) + "</h2>" + g.rows.map(function (row) {
+          var wcfHtml = parseWcfRefs(row.wcf).map(function (cs) { return wcfSection(wcf, cs[0], cs[1], { full: true }); }).join("");
+          var colsHtml;
+          var core = (row.wcf && row.wcf.length) || row.lc || row.sc;
+          if (!core) {
+            colsHtml = "";
+          } else if (cols === 1) {
+            colsHtml = '<div class="cols n1"><div class="col">' + wcfHtml + "</div></div>";
+          } else {
+            var lcHtml = expand(row.lc).map(function (n) { return qaBlock("lc", lc, n); }).join("");
+            var scHtml = expand(row.sc).map(function (n) { return qaBlock("sc", sc, n); }).join("");
+            var empty = '<p class="col-empty">—</p>';
+            colsHtml = '<div class="cols n3">' +
+              '<div class="col"><p class="col-label">Confession of Faith</p>' + (wcfHtml || empty) + "</div>" +
+              '<div class="col"><p class="col-label">Larger Catechism</p>' + (lcHtml || empty) + "</div>" +
+              '<div class="col"><p class="col-label">Shorter Catechism</p>' + (scHtml || empty) + "</div></div>";
+          }
+          var refs = [];
+          if (row.wcf && row.wcf.length) refs.push("WCF " + row.wcf.map(function (r) { return roman(+r.split(".")[0]) + "." + r.split(".")[1]; }).join(", "));
+          if (cols === 3 && row.lc) refs.push("LC " + row.lc);
+          if (cols === 3 && row.sc) refs.push("SC " + row.sc);
+          return '<article class="row" id="' + esc(row.id) + '"><div class="row-head"><h3 class="row-title">' + esc(row.title) + '</h3><a class="row-link no-reftag" href="#/harmony/' + esc(row.id) + '" title="Link to this head">' + esc(refs.join(" · ")) + "</a></div>" + colsHtml + relatedBlock(row, docs, !core) + readingStrip(row) + singStrip(row) + "</article>";
+        }).join("") + "</section>";
+      }).join("");
+
+      app.innerHTML =
+        '<div class="page-head wide"><p class="eyebrow">A Harmony</p><h1>The Westminster Standards</h1><p class="lede">The Confession, Catechisms, Form of Government, Directories, and Sum of Saving Knowledge arranged by head of doctrine, with Scripture proofs and the metrical psalms of 1650.</p></div>' +
+        '<div class="toolbar" role="region" aria-label="Harmony options">' +
+          '<div class="seg" role="group" aria-label="Documents shown">' + modeBtns + "</div>" +
+          '<div class="seg" role="group" aria-label="Proof texts">' + proofBtns + "</div>" +
+          '<label class="check"><input type="checkbox" id="opt-psalms"' + (state.psalms ? " checked" : "") + "> Psalms</label>" +
+          '<form class="search" role="search" id="search-form"><input type="search" name="q" placeholder="Search the Standards" aria-label="Search the Standards"></form>' +
+          '<p class="mode-note">' + esc(modeNote) + "</p>" +
+        "</div>" +
+        '<div class="harmony">' + toc + '<div class="harmony-body">' + body + "</div></div>";
+
+      bindToolbar();
+      observeToc();
+      tagRefs(app);
+      if (focus) scrollToId(focus);
+    });
+  }
+
+  function bindToolbar() {
+    app.querySelectorAll("[data-mode]").forEach(function (b) {
+      b.addEventListener("click", function () { changeOption("mode", b.getAttribute("data-mode")); });
+    });
+    app.querySelectorAll("[data-proofs]").forEach(function (b) {
+      b.addEventListener("click", function () { changeOption("proofs", b.getAttribute("data-proofs")); });
+    });
+    var ps = document.getElementById("opt-psalms");
+    if (ps) ps.addEventListener("change", function () { changeOption("psalms", ps.checked); });
+    var sf = document.getElementById("search-form");
+    if (sf) sf.addEventListener("submit", function (e) {
+      e.preventDefault(); var q = sf.q.value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q);
+    });
+  }
+  // Re-render, keeping the reader's place.
+  function changeOption(k, v) {
+    var anchor = firstVisible();
+    state[k] = v; store.set(k, v);
+    var p = route();
+    var render = p[0] === "doc" ? renderDoc(p[1], anchor) : renderHarmony(anchor);
+    return render;
+  }
+  function firstVisible() {
+    var els = app.querySelectorAll(".row, .doc-body h2, .doc-body [id]");
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (r.bottom > 160) return els[i].id;
+    }
+    return null;
+  }
+  function scrollToId(id) {
+    var el = document.getElementById(id);
+    if (el) { el.scrollIntoView({ block: "start" }); }
+  }
+  var tocObserver;
+  function observeToc() {
+    if (tocObserver) tocObserver.disconnect();
+    var links = {};
+    app.querySelectorAll(".toc a[data-target]").forEach(function (a) { links[a.getAttribute("data-target")] = a; });
+    if (!("IntersectionObserver" in window)) return;
+    tocObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          Object.keys(links).forEach(function (k) { links[k].classList.remove("current"); });
+          var a = links[en.target.id]; if (a) { a.classList.add("current"); }
+        }
+      });
+    }, { rootMargin: "-160px 0px -70% 0px" });
+    app.querySelectorAll("section.group").forEach(function (s) { tocObserver.observe(s); });
+  }
+
+  // ---------- Single document view ----------
+  function harmonyIndex() {
+    return load("harmony").then(function (hm) {
+      var idx = { wcf: {}, lc: {}, sc: {}, fpcg: {}, dpw: {}, dfw: {}, ssk: {}, psalm: {} };
+      hm.rows.forEach(function (r) {
+        parseWcfRefs(r.wcf).forEach(function (cs) { (idx.wcf[cs[0]] = idx.wcf[cs[0]] || []).indexOf(r) < 0 && idx.wcf[cs[0]].push(r); });
+        expand(r.lc).forEach(function (n) { (idx.lc[n] = idx.lc[n] || []).push(r); });
+        expand(r.sc).forEach(function (n) { (idx.sc[n] = idx.sc[n] || []).push(r); });
+        OTHER.forEach(function (id) { (r[id] || []).forEach(function (s) { (idx[id][s] = idx[id][s] || []).push(r); }); });
+        (r.psalms || []).forEach(function (p) { (idx.psalm[p.n] = idx.psalm[p.n] || []).push(r); });
+      });
+      return idx;
+    });
+  }
+  function harmonyLinks(rows) {
+    if (!rows || !rows.length) return "";
+    var seen = {};
+    return '<p class="harmony-links no-reftag">In the harmony: ' + rows.filter(function (r) { if (seen[r.id]) return false; seen[r.id] = 1; return true; }).map(function (r) {
+      return '<a href="#/harmony/' + esc(r.id) + '">' + esc(r.title) + "</a>";
+    }).join(" · ") + "</p>";
+  }
+
+  function renderDoc(id, focus) {
+    var meta = DOCS[id];
+    if (!meta) return renderNotFound();
+    setTitle(meta.title);
+    app.innerHTML = '<p class="loading">Loading…</p>';
+    return Promise.all([loadDoc(id), harmonyIndex()]).then(function (res) {
+      var data = res[0], idx = res[1];
+      var toc = "", body = "";
+      var hasProofs = id === "wcf" || id === "lc" || id === "sc";
+      if (id === "wcf") {
+        toc = data.chapters.map(function (c, i) { return '<a href="#/doc/wcf/ch' + (i + 1) + '">' + roman(i + 1) + ". " + esc(c.title.replace(/^Of /, "")) + "</a>"; }).join("");
+        body = data.chapters.map(function (c, i) {
+          var ch = i + 1;
+          return '<h2 id="ch' + ch + '">Chapter ' + roman(ch) + "<br><small>" + esc(c.title) + "</small></h2>" + harmonyLinks(idx.wcf[ch]) +
+            c.sections.map(function (s, j) { return wcfSection(data, ch, j + 1); }).join("");
+        }).join("");
+      } else if (id === "lc" || id === "sc") {
+        var step = id === "lc" ? 20 : 10;
+        for (var a = 1; a <= data.questions.length; a += step) {
+          toc += '<a href="#/doc/' + id + "/" + id + "-" + a + '">Questions ' + a + "–" + Math.min(a + step - 1, data.questions.length) + "</a>";
+        }
+        body = data.questions.map(function (q) { return qaBlock(id, data, q.n) + harmonyLinks(idx[id][q.n]); }).join("");
+      } else {
+        toc = data.sections.map(function (s) { return '<a href="#/doc/' + id + "/" + esc(s.id) + '">' + esc(s.heading) + "</a>"; }).join("");
+        body = data.sections.map(function (s) {
+          return '<h2 id="' + esc(s.id) + '">' + esc(s.heading) + "</h2>" + harmonyLinks(idx[id][s.id]) +
+            s.paragraphs.map(function (p) { return "<p>" + clean(p) + "</p>"; }).join("");
+        }).join("");
+        if (data.source) body += '<p class="essay-meta">Text: <a href="' + esc(data.source) + '" rel="noopener">' + esc(data.source.replace(/^https?:\/\//, "")) + "</a></p>";
+      }
+      var proofBar = hasProofs ? '<div class="toggle-proofs seg" role="group" aria-label="Proof texts">' + PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (state.proofs === m.id) + '">Proofs: ' + esc(m.label) + "</button>"; }).join("") + "</div>" : "";
+      app.innerHTML = '<div class="page-head"><p class="eyebrow">The Westminster Standards</p><h1>' + esc(meta.title) + "</h1></div>" +
+        '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body">' + proofBar + body + "</article></div>";
+      app.querySelectorAll("[data-proofs]").forEach(function (b) { b.addEventListener("click", function () { changeOption("proofs", b.getAttribute("data-proofs")); }); });
+      tagRefs(app);
+      if (focus) scrollToId(focus); else window.scrollTo(0, 0);
+    });
+  }
+
+  // ---------- Psalter ----------
+  function renderPsalter(n) {
+    setTitle(n ? "Psalm " + n : "The Psalter");
+    return Promise.all([load("psalter"), harmonyIndex()]).then(function (res) {
+      var psalter = res[0], idx = res[1];
+      n = Math.min(Math.max(+n || 1, 1), psalter.length);
+      var ps = psalter[n - 1];
+      var grid = '<div class="psalm-grid">' + psalter.map(function (p) { return '<a href="#/psalter/' + p.number + '"' + (p.number === n ? ' class="current" aria-current="page"' : "") + ">" + p.number + "</a>"; }).join("") + "</div>";
+      var versions = ps.versions.map(function (v, i) {
+        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + "</p>" : "") + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
+      }).join("");
+      var uses = idx.psalm[n] ? '<div class="psalm-uses"><strong>Sung in the harmony with:</strong> ' + idx.psalm[n].map(function (r) { return '<a href="#/harmony/' + esc(r.id) + '">' + esc(r.title) + "</a>"; }).join("") + "</div>" : "";
+      var prev = n > 1 ? '<a href="#/psalter/' + (n - 1) + '">← Psalm ' + (n - 1) + "</a>" : "<span></span>";
+      var next = n < psalter.length ? '<a href="#/psalter/' + (n + 1) + '">Psalm ' + (n + 1) + " →</a>" : "<span></span>";
+      app.innerHTML = '<div class="page-head"><p class="eyebrow">The Psalms of David in Metre · 1650</p><h1>The Scottish Psalter</h1><p class="lede">Allowed by the General Assembly of the Kirk of Scotland, and appointed to be sung in congregations and families.</p></div>' +
+        '<div class="psalter-layout"><nav class="psalm-index" aria-label="Psalms">' + grid + "</nav>" +
+        '<article class="psalm-page psalm no-reftag"><h2 style="margin-top:0">Psalm ' + n + "</h2>" + versions + uses + '<div class="psalm-nav">' + prev + next + "</div></article></div>";
+      if (window.scrollY > 300) window.scrollTo(0, 0);
+    });
+  }
+
+  // ---------- Essays ----------
+  function renderEssay(key) {
+    var meta = ESSAYS[key]; if (!meta) return renderNotFound();
+    return load(meta.file).then(function (d) {
+      setTitle(d.title);
+      var toc = d.sections.filter(function (s) { return s.heading; }).map(function (s) { return '<a href="#/essay/' + key + "/" + esc(s.id) + '">' + esc(s.heading) + "</a>"; }).join("");
+      var body = d.sections.map(function (s) {
+        var bq = s.blockquote_indices || [];
+        return (s.heading ? '<h2 id="' + esc(s.id) + '">' + esc(s.heading) + "</h2>" : "") + s.paragraphs.map(function (p, i) {
+          var inner = "<p>" + linkFootnotes(clean(p)) + "</p>";
+          return bq.indexOf(i) >= 0 ? "<blockquote>" + inner + "</blockquote>" : inner;
+        }).join("");
+      }).join("");
+      var notes = (d.footnotes && d.footnotes.length) ? '<section class="footnotes"><h2>Notes</h2><ol>' + d.footnotes.map(function (f) { return '<li id="note-' + f.n + '" value="' + f.n + '">' + clean(f.html) + "</li>"; }).join("") + "</ol></section>" : "";
+      app.innerHTML = '<div class="page-head"><p class="eyebrow">' + esc(meta.eyebrow) + "</p><h1>" + esc(d.title) + '</h1><p class="essay-meta">' + esc(d.author || "") + (d.publication ? " · " + esc(d.publication) : "") + (d.presented ? " · " + esc(d.presented) : "") + "</p></div>" +
+        '<p class="permission prose">Reproduced with permission. Source: <a href="' + esc(d.source) + '" rel="noopener">' + esc(String(d.source).replace(/^https?:\/\//, "")) + "</a></p>" +
+        '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body">' + body + notes + authorNote(d) + "</article></div>";
+      tagRefs(app);
+    });
+  }
+  function authorNote(d) { return d.author_note ? '<p class="essay-meta prose" style="margin-top:2rem"><em>' + esc(d.author_note) + "</em></p>" : ""; }
+  function linkFootnotes(html) {
+    return html.replace(/<sup>(\d+)<\/sup>/g, '<sup><a href="#" data-note="$1">$1</a></sup>');
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-note]");
+    if (!a) return; e.preventDefault(); scrollToId("note-" + a.getAttribute("data-note"));
+  });
+
+  // ---------- Search ----------
+  function renderSearch(q) {
+    setTitle("Search");
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    app.innerHTML = '<p class="loading">Searching…</p>';
+    var ids = Object.keys(DOCS);
+    return Promise.all(ids.map(function (id) { return loadDoc(id).catch(function () { return null; }); }).concat([load("psalter").catch(function () { return null; })])).then(function (res) {
+      var hits = [];
+      function test(text) { var t = text.toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); }
+      function strip(t) { return t.replace(/\{\{fn:\d+\}\}/g, ""); }
+      ids.forEach(function (id, i) {
+        var d = res[i]; if (!d) return;
+        if (id === "wcf") d.chapters.forEach(function (c, ci) { c.sections.forEach(function (s, si) { var t = strip(s.text); if (test(t)) hits.push({ doc: DOCS[id].short, where: roman(ci + 1) + "." + s.roman + " " + c.title, text: t, href: "#/doc/wcf/wcf-" + (ci + 1) + "-" + (si + 1) }); }); });
+        else if (d.questions) d.questions.forEach(function (x) { var t = strip(x.q + " " + x.a); if (test(t)) hits.push({ doc: DOCS[id].short, where: "Q. " + x.n, text: t, href: "#/doc/" + id + "/" + id + "-" + x.n }); });
+        else d.sections.forEach(function (s) { s.paragraphs.forEach(function (p) { var t = stripTags(p); if (test(t)) hits.push({ doc: DOCS[id].short, where: s.heading, text: t, href: "#/doc/" + id + "/" + s.id }); }); });
+      });
+      var psalter = res[ids.length];
+      if (psalter) psalter.forEach(function (ps) { ps.versions.forEach(function (v) { v.verses.forEach(function (vv) { var t = vv.lines.join(" "); if (test(t)) hits.push({ doc: "Psalter", where: "Psalm " + ps.number + ":" + vv.n, text: t, href: "#/psalter/" + ps.number }); }); }); });
+      function mark(t) {
+        var s = esc(t);
+        words.forEach(function (w) { s = s.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"), "<mark>$1</mark>"); });
+        return s;
+      }
+      app.innerHTML = '<div class="page-head"><p class="eyebrow">Search</p><h1>“' + esc(q) + '”</h1><p class="lede">' + hits.length + " result" + (hits.length === 1 ? "" : "s") + '</p></div><form class="search" id="search-form" style="margin:0 0 1.5rem"><input type="search" name="q" value="' + esc(q) + '" aria-label="Search the Standards"></form><div class="search-results prose">' +
+        hits.slice(0, 300).map(function (x) { return '<div class="hit"><div class="hit-doc">' + esc(x.doc) + " · " + esc(x.where) + '</div><a href="' + x.href + '" class="no-reftag" style="color:inherit;text-decoration:none">' + mark(x.text.length > 420 ? x.text.slice(0, 420) + "…" : x.text) + "</a></div>"; }).join("") + "</div>";
+      var sf = document.getElementById("search-form");
+      sf.addEventListener("submit", function (e) { e.preventDefault(); var v = sf.q.value.trim(); if (v) location.hash = "#/search/" + encodeURIComponent(v); });
+    });
+  }
+
+  // ---------- Home ----------
+  var PRC_NOTE = "<p>This site has been prepared to serve the Presbyterian Reformed Church and other like-minded denominations who hold to the Westminster Standards as their subordinate standards, that ministers, elders, families, and all who love the reformed faith may have the whole of these documents in one place, read together, proved from the Scriptures, and sung in the Psalms.</p>";
+  function renderHome() {
+    setTitle("");
+    var cards = [
+      ["#/harmony", "The Harmony", "The Confession, Catechisms, Form of Government, Directories, and Sum of Saving Knowledge set side by side under each head of doctrine."],
+      ["#/doc/wcf", "The Documents", "Read each of the Standards on its own, with the Scripture proofs in the King James Version."],
+      ["#/psalter", "The Psalter", "The Psalms of David in Metre, appointed by the Church of Scotland in 1650 to be sung in congregations and families."],
+      ["#/essay/gebbie", "Experimental Religion", "Douglas Gebbie on the call to faith, to assurance, and to self-examination in the Westminster Standards."],
+      ["#/essay/murray", "Psalmody", "The Minority Report of John Murray and William Young on song in the public worship of God (1947)."]
+    ].map(function (c) { return '<a class="home-card" href="' + c[0] + '"><span class="home-card-title">' + c[1] + '</span><span class="home-card-text">' + c[2] + "</span></a>"; }).join("");
+    var timeline = [
+      ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In September the Solemn League and Covenant binds England, Scotland, and Ireland to seek uniformity in religion, and commissioners from the Church of Scotland join the Assembly."],
+      ["1645", "The Directory for the Publick Worship of God is approved by the General Assembly of the Church of Scotland (3 February) and by the Scottish Parliament (6 February), and the Form of Presbyterial Church-Government by the General Assembly (10 February)."],
+      ["1646–47", "The Assembly completes the Confession of Faith in December 1646 and adds the Scripture proofs in 1647. The General Assembly approves the Confession on 27 August 1647. The same Assembly issues the Directory for Family-Worship (24 August 1647)."],
+      ["1647–48", "The Larger and Shorter Catechisms are completed in 1647, with their proofs, and approved by the General Assembly in July 1648."],
+      ["1649–50", "The Scottish Parliament ratifies the Confession and Catechisms (1649). The General Assembly approves a revised metrical Psalter, appointed to be used from 1 May 1650. About this time David Dickson and James Durham prepare the Sum of Saving Knowledge, which was long bound with the Confession and Catechisms in Scotland."],
+      ["1690", "After the Revolution, the Scottish Parliament ratifies the Confession again as the publick and avowed confession of the Church of Scotland."]
+    ].map(function (t) { return '<li><span class="tl-year">' + t[0] + '</span><p>' + t[1] + "</p></li>"; }).join("");
+    app.innerHTML =
+      '<section class="home-hero"><img class="home-logo" src="img/prc-logo.png" alt="Presbyterian Reformed Church" width="567" height="336">' +
+      '<div class="home-intro"><p class="eyebrow">Presbyterian Reformed Church</p><h1>The Westminster Standards</h1>' +
+      '<p class="lede">The Confession of Faith, the Larger and Shorter Catechisms, the Form of Presbyterial Church-Government, and the Directories for publick and family worship, together with the Sum of Saving Knowledge and the Psalms of David in Metre.</p>' +
+      '<p><a class="btn" href="#/harmony">Open the Harmony</a></p></div></section>' +
+      '<div class="home-cards">' + cards + "</div>" +
+      '<div class="home-cols"><section class="prose"><h2>What are the Westminster Standards?</h2>' +
+      "<p>The Westminster Standards are the documents drawn up by the Westminster Assembly of Divines (1643–1653) and received by the Church of Scotland as part of the covenanted uniformity in religion between the churches of Scotland, England, and Ireland. They set out, from the Scriptures, the doctrine, worship, discipline, and government of the church.</p>" +
+      "<p>The <a href=\"#/doc/wcf\">Confession of Faith</a> gives a full and orderly statement of the reformed faith in thirty-three chapters. The <a href=\"#/doc/lc\">Larger Catechism</a> was prepared chiefly for the instruction of ministers and for public teaching, and the <a href=\"#/doc/sc\">Shorter Catechism</a> as a directory for catechising those of weaker capacity. The <a href=\"#/doc/fpcg\">Form of Presbyterial Church-Government</a> and the <a href=\"#/doc/dpw\">Directory for the Publick Worship of God</a> order the government and worship of the church, and the <a href=\"#/doc/dfw\">Directory for Family-Worship</a> the worship of the household.</p>" +
+      "<p>The Assembly gave every doctrine its proofs from Holy Scripture, which it confessed to be the only rule of faith and obedience. Those proofs appear throughout this site in the King James Version.</p>" +
+      '<h2>For the Church</h2>' + PRC_NOTE + '</section>' +
+      '<section class="timeline-wrap"><h2>A short history</h2><ol class="timeline">' + timeline + "</ol></section></div>";
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- About ----------
+  function renderAbout() {
+    setTitle("About");
+    app.innerHTML = '<div class="prose"><p class="eyebrow">About</p><h1>About this Harmony</h1>' +
+      "<p>This site sets the documents of the Westminster Assembly side by side under each head of doctrine. Use the toggle on the Harmony page to read the Confession of Faith alone, the Confession with the Larger and Shorter Catechisms, or all of the Standards together, which adds the Form of Presbyterial Church-Government, the Directory for the Publick Worship of God, the Directory for Family-Worship, and the Sum of Saving Knowledge.</p>" +
+      "<p>The footnote numbers in the Confession and Catechisms open their Scripture proofs. Every reference is linked through Logos Reftagger to the King James Version: hover a reference to read the passage.</p>" +
+      "<p>Each head of doctrine also points to psalms from the Scottish metrical Psalter of 1650 that sing the same truth. The whole Psalter can be read on its own under <a href=\"#/psalter\">Psalter</a>.</p>" +
+      "<h2>Further reading</h2><p><a href=\"#/essay/gebbie\">Experimental Religion</a> reproduces an essay by Douglas Gebbie, and <a href=\"#/essay/murray\">Psalmody</a> reproduces the Minority Report of John Murray and William Young to the Fourteenth General Assembly of the Orthodox Presbyterian Church (1947). Both appear with permission.</p>" +
+      "<h2>For the Church</h2>" + PRC_NOTE + "</div>";
+  }
+  function renderNotFound() { app.innerHTML = '<div class="prose"><h1>Not found</h1><p><a href="#/">Return home</a></p></div>'; }
+
+  // ---------- Router ----------
+  function route() { return (location.hash.replace(/^#\/?/, "") || "home").split("/"); }
+  var lastView = null;
+  function go() {
+    var p = route();
+    var view = p[0];
+    document.querySelectorAll(".primary-nav [data-nav]").forEach(function (a) {
+      var on = a.getAttribute("data-nav") === view || (view === "essay" && a.getAttribute("data-nav") === p[1]);
+      a.classList.toggle("active", on);
+    });
+    closeMenus();
+    var key = view + "/" + (p[1] || "");
+    var same = key === lastView;
+    lastView = key;
+    if (view === "harmony") {
+      if (same && app.querySelector(".harmony")) { if (p[1]) scrollToId(p[1]); return; }
+      return renderHarmony(p[1]).catch(fail);
+    }
+    if (view === "doc") {
+      if (same && app.querySelector(".doc-body")) { if (p[2]) scrollToId(p[2]); return; }
+      return renderDoc(p[1], p[2]).catch(fail);
+    }
+    if (view === "psalter") return renderPsalter(p[1]).catch(fail);
+    if (view === "essay") {
+      if (same && app.querySelector(".doc-body")) { if (p[2]) scrollToId(p[2]); return; }
+      return renderEssay(p[1]).then(function () { if (p[2]) scrollToId(p[2]); else window.scrollTo(0, 0); }).catch(fail);
+    }
+    if (view === "search") return renderSearch(decodeURIComponent(p.slice(1).join("/"))).catch(fail);
+    if (view === "about") return renderAbout();
+    if (view === "home") return renderHome();
+    renderNotFound();
+  }
+  function fail(err) {
+    console.error(err);
+    app.innerHTML = '<div class="prose"><h1>Something went wrong</h1><p>' + esc(err.message) + "</p></div>";
+  }
+  window.addEventListener("hashchange", go);
+
+  // ---------- Menus ----------
+  function closeMenus() {
+    document.querySelectorAll(".nav-group.open").forEach(function (g) { g.classList.remove("open"); g.querySelector("button").setAttribute("aria-expanded", "false"); });
+    var nav = document.getElementById("primary-nav"); nav.classList.remove("open");
+    document.querySelector(".menu-btn").setAttribute("aria-expanded", "false");
+  }
+  document.querySelectorAll(".nav-group-btn").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var g = b.parentNode, open = !g.classList.contains("open");
+      g.classList.toggle("open", open); b.setAttribute("aria-expanded", String(open));
+    });
+  });
+  document.querySelector(".menu-btn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    var nav = document.getElementById("primary-nav"); var open = !nav.classList.contains("open");
+    nav.classList.toggle("open", open); this.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".primary-nav") && !e.target.closest(".menu-btn")) closeMenus(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenus(); });
+
+  go();
+})();

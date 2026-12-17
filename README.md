@@ -1,0 +1,13 @@
+# The Westminster Standards — Presbyterian Reformed Church
+
+Static website. Everything in `docs/` is the site, served by GitHub Pages from the `docs` folder of the `main` branch (Settings → Pages). No build step.
+
+Preview locally: `python3 -m http.server 8765 --directory docs`, then open http://localhost:8765
+
+- `docs/data/harmony.json`: the harmony table. Each row lists the Confession sections, Larger/Shorter Catechism questions, sections of the other documents (fpcg, dpw, dfw, ssk), the psalms to sing (`{"n": 19, "v": [7, 11]}`; `v: null` means the whole psalm), and further reading. Edit this file to change the harmony.
+- `docs/data/*.json`: the texts. wcf, lc and sc come from the PDFs; the others come from thewestminsterstandard.org and the two essays.
+- `tools/`: the scripts that produced the data (harmony_core.py and build_harmony.py define the mappings).
+- Scripture references are tagged by Logos Reftagger (KJV), loaded in `docs/index.html`.
+
+- When you change files, bump `?v=` in `docs/index.html` and `DATA_VERSION` in `docs/js/app.js` so visitors do not get stale cached copies.
+- Shorter Catechism proofs are the 1648 originals (from thewestminsterstandard.org) with KJV text filled in from a public-domain KJV; built by `tools/sc1648.py`.
