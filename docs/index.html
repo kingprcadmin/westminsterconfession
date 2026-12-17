@@ -7,7 +7,7 @@
 <script>
   // GitHub Pages lets browsers cache pages for 10 minutes. If a newer release is live, fetch it and reload once.
   (function () {
-    var V = "12";
+    var V = "13";
     if (!window.fetch) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.v === V) return;
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=12">
+<link rel="stylesheet" href="css/site.css?v=13">
 </head>
 <body>
 <header class="masthead">
@@ -38,8 +38,6 @@
     <nav id="primary-nav" class="primary-nav" aria-label="Primary">
       <a href="#/" data-nav="home">Home</a>
       <a href="#/wcf" data-nav="wcf">Confession</a>
-      <a href="#/lc" data-nav="lc">Larger Catechism</a>
-      <a href="#/sc" data-nav="sc">Shorter Catechism</a>
       <a href="#/harmony" data-nav="harmony">Harmony</a>
       <div class="nav-group">
         <button class="nav-group-btn" aria-expanded="false">Documents</button>
@@ -88,6 +86,6 @@
     s.parentNode.insertBefore(g, s);
   }(document, "script"));
 </script>
-<script src="js/app.js?v=12"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>
