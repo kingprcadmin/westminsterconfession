@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "19"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "20"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -515,6 +515,7 @@
   // ---------- Psalter ----------
   function renderPsalter(n) {
     setTitle(n ? "Psalm " + n : "The Psalter");
+    var chosen = !!n;
     return Promise.all([load("psalter"), harmonyIndex(), musicJson("recommendations").catch(function () { return {}; })]).then(function (res) {
       var psalter = res[0], idx = res[1], recs = res[2];
       n = Math.min(Math.max(+n || 1, 1), psalter.length);
@@ -527,7 +528,7 @@
       var prev = n > 1 ? '<a href="/psalter/' + (n - 1) + '">← Psalm ' + (n - 1) + "</a>" : "<span></span>";
       var next = n < psalter.length ? '<a href="/psalter/' + (n + 1) + '">Psalm ' + (n + 1) + " →</a>" : "<span></span>";
       app.innerHTML = '<div class="page-head"><p class="eyebrow">The Psalms of David in Metre · 1650</p><h1>The Scottish Psalter</h1><p class="lede">Allowed by the General Assembly of the Kirk of Scotland, and appointed to be sung in congregations and families.</p></div>' +
-        '<div class="psalter-layout"><nav class="psalm-index" aria-label="Psalms">' + grid + "</nav>" +
+        '<div class="psalter-layout"><nav class="psalm-index" aria-label="Psalms"><details class="psalm-picker"' + (chosen ? "" : " open") + '><summary><span class="picker-current">Psalm ' + n + '</span><span class="picker-hint">Choose another psalm</span></summary>' + grid + "</details></nav>" +
         '<article class="psalm-page psalm no-reftag"><h2 style="margin-top:0">Psalm ' + n + "</h2>" + versions + uses + '<div class="psalm-nav">' + prev + next + "</div></article></div>";
       bindMusic(ps, n);
       if (window.scrollY > 300) window.scrollTo(0, 0);
@@ -622,7 +623,14 @@
   }
   function openMusic(panel, ps, n, v, tuneId, focusPicker, range) {
     stopMusic();
+    var host = panel.closest(".psalm-version"), wasOpen = host.classList.contains("music-on");
     panel.hidden = false;
+    host.classList.add("music-on");
+    var toHost = function () {
+      var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
+      if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, top);
+    };
+    if (!wasOpen) toHost();
     var st = panel.state || (panel.state = { from: 0, to: null });
     st.tune = tuneId;
     if (!panel.firstChild) panel.innerHTML = '<p class="music-loading">Loading the music…</p>';
@@ -637,16 +645,18 @@
       var opt = function (k, label) { return '<option value="' + esc(k) + '"' + (k === st.tune ? " selected" : "") + ">" + esc(label) + "</option>"; };
       var stanzaOpts = function (names, sel) { return names.map(function (nm, k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(nm.replace(/b$/, "½").replace(/a$/, "")) + "</option>"; }).join(""); };
       panel.innerHTML =
+        '<button type="button" class="m-back">← Back to the words</button>' +
         '<div class="music-tools">' +
           '<label>Tune <select class="m-tune"><optgroup label="Recommended">' + v.recIds.map(function (k) { return opt(k, v.recNames[k]); }).join("") + "</optgroup>" +
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
           '<label>Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
-          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-close" aria-label="Close the music">Close</button></span>' +
+          '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button></span>' +
         "</div>" +
         '<div class="score" role="img" aria-label="Music for Psalm ' + n + '"><p class="music-loading">Loading the music…</p></div>' +
         '<p class="music-credit">' + MUSIC_CREDIT + "</p>";
       if (focusPicker) panel.querySelector(".m-tune").focus();
       var redraw = function () { stopMusic(); return drawScore(panel, PM, psalm, infos, ps, n, v); };
+      if (!wasOpen) requestAnimationFrame(toHost);
       panel.redraw = redraw;
       panel.wideDraw = function () { stopMusic(); return drawScore(panel, PM, psalm, infos, ps, n, v, true); };
       panel.querySelector(".m-tune").addEventListener("change", function (e) {
@@ -656,13 +666,17 @@
       });
       panel.querySelector(".m-from").addEventListener("change", function (e) { st.from = +e.target.value; if (st.to < st.from) { st.to = st.from; panel.querySelector(".m-to").value = st.to; } redraw(); });
       panel.querySelector(".m-to").addEventListener("change", function (e) { st.to = +e.target.value; if (st.from > st.to) { st.from = st.to; panel.querySelector(".m-from").value = st.from; } redraw(); });
-      panel.querySelector(".m-close").addEventListener("click", function () {
+      panel.querySelector(".m-back").addEventListener("click", function () {
         stopMusic(); panel.hidden = true;
+        var host = panel.closest(".psalm-version");
+        host.classList.remove("music-on");
         app.querySelectorAll('.tune-chip[data-v="' + panel.getAttribute("data-v") + '"]').forEach(function (c) { c.classList.remove("on"); });
+        var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
+        if (window.scrollY > top) window.scrollTo(0, top);
       });
       panel.querySelector(".m-print").addEventListener("click", function () { printMusic(panel); });
       panel.querySelector(".m-play").addEventListener("click", function (e) { togglePlay(panel, e.target); });
-      redraw();
+      redraw().then(function () { if (!wasOpen) toHost(); });
     }).catch(function () {
       panel.innerHTML = '<p class="music-loading">The music could not be loaded. Check your connection and try again.</p>';
     });

@@ -178,9 +178,18 @@ details.rel[open] > summary { border-bottom: 1px solid var(--rule); }
 .section-label { font-family: var(--sans); font-size: .76rem; letter-spacing: .06em; color: var(--accent-2); grid-column: 1 / -1; margin-top: .4rem; }
 
 /* Psalter page */
-.psalter-layout { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 2.5rem; }
-.psalm-index { position: sticky; top: 5rem; align-self: start; max-height: calc(100vh - 7rem); overflow: auto; font-family: var(--sans); font-size: .8rem; }
-.psalm-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem; }
+.psalter-layout { display: block; max-width: 56rem; }
+.psalm-index { font-family: var(--sans); font-size: .8rem; margin-bottom: 1.2rem; }
+.psalm-picker { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); }
+.psalm-picker summary { display: flex; align-items: center; gap: .8rem; padding: .7rem 1rem; cursor: pointer; list-style: none; }
+.psalm-picker summary::-webkit-details-marker { display: none; }
+.psalm-picker summary::after { content: "▾"; margin-left: auto; color: var(--ink-3); transition: transform .15s; }
+.psalm-picker[open] summary::after { transform: rotate(180deg); }
+.psalm-picker summary:hover .picker-hint { color: var(--accent); }
+.picker-current { font-weight: 600; color: var(--accent); font-size: .9rem; }
+.picker-hint { color: var(--navy); }
+.psalm-picker .psalm-grid { padding: .2rem .8rem .9rem; border-top: 1px solid var(--rule); padding-top: .8rem; }
+.psalm-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: .25rem; }
 .psalm-grid a { text-align: center; text-decoration: none; padding: .35rem 0; border-radius: 4px; color: var(--ink-2); border: 1px solid transparent; }
 .psalm-grid a:hover { border-color: var(--rule-2); }
 .psalm-grid a.current { background: var(--accent); color: #fff; }
@@ -231,7 +240,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   .search { margin-left: 0; width: 100%; }
   .search input { width: 100%; }
   .doc-layout, .psalter-layout { grid-template-columns: minmax(0, 1fr); }
-  .doc-toc, .psalm-index { position: static; max-height: none; }
+  .doc-toc { position: static; max-height: none; }
   .psalm-grid { grid-template-columns: repeat(10, 1fr); }
   h1 { font-size: 1.9rem; }
   .canon { columns: 1; }
@@ -330,7 +339,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
 .tune-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .45rem 0 0 .2rem; }
 .tune-row { display: flex; flex-wrap: wrap; gap: .35rem; }
 .tune-range { font-size: .7rem; color: var(--ink-3); min-width: 7.5rem; }
-.music-panel { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .9rem 1rem .7rem; margin: 0 0 1.4rem; }
+.music-panel { overflow-anchor: none; background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .9rem 1rem .7rem; margin: 0 0 1.4rem; }
 .music-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; font-family: var(--sans); font-size: .8rem; color: var(--ink-2); padding-bottom: .7rem; border-bottom: 1px solid var(--rule); }
 .music-tools label { display: inline-flex; align-items: center; gap: .4rem; }
 .music-tools select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 4px; padding: .25rem .35rem; max-width: 15rem; }
@@ -382,3 +391,10 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   body.printing-music main { padding: 0; margin: 0; max-width: none; }
   body.printing-music .music-credit { font-size: 7pt; }
 }
+
+/* While a tune is open, the music replaces the words and the tune buttons */
+.psalm-version.music-on .tune-bar, .psalm-version.music-on .tune-verses, .psalm-version.music-on .stanzas { display: none; }
+.m-back { font-family: var(--sans); font-size: .82rem; color: var(--navy); background: var(--navy-soft); border: 1px solid transparent; border-radius: 999px; padding: .4rem .9rem; margin: 0 0 .7rem; cursor: pointer; }
+.m-back:hover { border-color: var(--navy); }
+@media (max-width: 700px) { .m-back { width: 100%; padding: .6rem .9rem; font-size: .9rem; } }
+@media print { body.printing-music .m-back, body.printing-music .psalm-index { display: none !important; } }
