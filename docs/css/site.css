@@ -390,7 +390,7 @@ mark { background: #f6e3a7; color: inherit; padding: 0 .1em; border-radius: 2px;
   body.printing-music { background: #fff; }
   body.printing-music .music-panel { border: 0; padding: 0; margin: 0; background: none; }
   body.printing-music .score { overflow: visible; padding: 0; }
-  body.printing-music .score svg { min-width: 0; fill: #000; }
+  body.printing-music .score svg { min-width: 0; fill: #000; width: 100% !important; height: auto !important; max-width: none; }
   body.printing-music .score svg * { fill: #000 !important; }
   body.printing-music main { padding: 0; margin: 0; max-width: none; }
   body.printing-music .music-credit { font-size: 7pt; }

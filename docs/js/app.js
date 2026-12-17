@@ -1104,6 +1104,7 @@
         out = draw({ staffWidth: (document.body.classList.contains("music-full") && panel.fullStaff) || 600, abcjsRender: { lineBreaks: [ph] } });
         box.classList.add("fit");
       } else {
+        box.classList.remove("fit");
         out = draw(narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
           : { staffWidth: Math.min(1400, Math.max(820, notes * 60, wide ? 0 : box.clientWidth - 40)) });
       }
