@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "8"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "10"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -39,7 +39,8 @@
     mode: store.get("mode", "cat"),
     proofs: store.get("proofs", "refs"),
     psalms: store.get("psalms", true),
-    chapters: store.get("chapters", true)
+    chapters: store.get("chapters", true),
+    docProofs: store.get("docProofs", "full")
   };
 
   var cache = {};
@@ -146,8 +147,9 @@
     }).join("");
     return '<div class="proof" id="' + doc + "-fn-" + n + '">' + (doc === "sc" ? "" : '<span class="proof-n">' + n + "</span>") + '<span class="proof-refs">' + labels.join("; ") + "</span>" + body + "</div>";
   }
+  var proofOverride = null; // set while rendering the standalone Confession/Catechism tabs
   function renderProofs(doc, text, notes, forceMode) {
-    var mode = forceMode || state.proofs;
+    var mode = forceMode || proofOverride || state.proofs;
     if (mode === "off") return "";
     var ns = markersIn(text);
     if (!ns.length) return "";
@@ -386,11 +388,12 @@
     });
   }
   // Re-render, keeping the reader's place.
+  var STANDALONE = { wcf: 1, lc: 1, sc: 1 };
   function changeOption(k, v) {
     var anchor = firstVisible();
     state[k] = v; store.set(k, v);
     var p = route();
-    var render = p[0] === "doc" ? renderDoc(p[1], anchor) : renderHarmony(anchor);
+    var render = p[0] === "doc" ? renderDoc(p[1], anchor) : STANDALONE[p[0]] ? renderDoc(p[0], anchor, true) : renderHarmony(anchor);
     return render;
   }
   function firstVisible() {
@@ -444,28 +447,31 @@
     }).join(" · ") + "</p>";
   }
 
-  function renderDoc(id, focus) {
+  function renderDoc(id, focus, standalone) {
     var meta = DOCS[id];
+    var base = standalone ? "#/" + id + "/" : "#/doc/" + id + "/";
+    var hl = standalone ? function () { return ""; } : harmonyLinks;
     if (!meta) return renderNotFound();
     setTitle(meta.title);
     app.innerHTML = '<p class="loading">Loading…</p>';
     return Promise.all([loadDoc(id), harmonyIndex()]).then(function (res) {
       var data = res[0], idx = res[1];
       var toc = "", body = "";
+      if (standalone) proofOverride = state.docProofs;
       var hasProofs = id === "wcf" || id === "lc" || id === "sc";
       if (id === "wcf") {
-        toc = data.chapters.map(function (c, i) { return '<a href="#/doc/wcf/ch' + (i + 1) + '">' + roman(i + 1) + ". " + esc(c.title.replace(/^Of /, "")) + "</a>"; }).join("");
+        toc = data.chapters.map(function (c, i) { return '<a href="' + base + 'ch' + (i + 1) + '">' + roman(i + 1) + ". " + esc(c.title.replace(/^Of /, "")) + "</a>"; }).join("");
         body = data.chapters.map(function (c, i) {
           var ch = i + 1;
-          return '<h2 id="ch' + ch + '">Chapter ' + roman(ch) + "<br><small>" + esc(c.title) + "</small></h2>" + harmonyLinks(idx.wcf[ch]) +
+          return '<h2 id="ch' + ch + '">Chapter ' + roman(ch) + "<br><small>" + esc(c.title) + "</small></h2>" + hl(idx.wcf[ch]) +
             c.sections.map(function (s, j) { return wcfSection(data, ch, j + 1); }).join("");
         }).join("");
       } else if (id === "lc" || id === "sc") {
         var step = id === "lc" ? 20 : 10;
         for (var a = 1; a <= data.questions.length; a += step) {
-          toc += '<a href="#/doc/' + id + "/" + id + "-" + a + '">Questions ' + a + "–" + Math.min(a + step - 1, data.questions.length) + "</a>";
+          toc += '<a href="' + base + id + "-" + a + '">Questions ' + a + "–" + Math.min(a + step - 1, data.questions.length) + "</a>";
         }
-        body = data.questions.map(function (q) { return qaBlock(id, data, q.n) + harmonyLinks(idx[id][q.n]); }).join("");
+        body = data.questions.map(function (q) { return qaBlock(id, data, q.n) + hl(idx[id][q.n]); }).join("");
       } else {
         toc = data.sections.map(function (s) { return '<a href="#/doc/' + id + "/" + esc(s.id) + '">' + esc(s.heading) + "</a>"; }).join("");
         body = data.sections.map(function (s) {
@@ -474,10 +480,12 @@
         }).join("");
         if (data.source) body += '<p class="essay-meta">Text: <a href="' + esc(data.source) + '" rel="noopener">' + esc(data.source.replace(/^https?:\/\//, "")) + "</a></p>";
       }
-      var proofBar = hasProofs ? '<div class="toggle-proofs seg" role="group" aria-label="Proof texts">' + PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (state.proofs === m.id) + '">Proofs: ' + esc(m.label) + "</button>"; }).join("") + "</div>" : "";
+      proofOverride = null;
+      var curProofs = standalone ? state.docProofs : state.proofs;
+      var proofBar = hasProofs ? '<div class="toggle-proofs seg" role="group" aria-label="Proof texts">' + PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (curProofs === m.id) + '">Proofs: ' + esc(m.label) + "</button>"; }).join("") + "</div>" : "";
       app.innerHTML = '<div class="page-head"><p class="eyebrow">The Westminster Standards</p><h1>' + esc(meta.title) + "</h1></div>" +
         '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body">' + proofBar + body + "</article></div>";
-      app.querySelectorAll("[data-proofs]").forEach(function (b) { b.addEventListener("click", function () { changeOption("proofs", b.getAttribute("data-proofs")); }); });
+      app.querySelectorAll("[data-proofs]").forEach(function (b) { b.addEventListener("click", function () { changeOption(standalone ? "docProofs" : "proofs", b.getAttribute("data-proofs")); }); });
       tagRefs(app);
       if (focus) scrollToId(focus); else window.scrollTo(0, 0);
     });
@@ -629,6 +637,10 @@
     if (view === "doc") {
       if (same && app.querySelector(".doc-body")) { if (p[2]) scrollToId(p[2]); return; }
       return renderDoc(p[1], p[2]).catch(fail);
+    }
+    if (STANDALONE[view]) {
+      if (same && app.querySelector(".doc-body")) { if (p[1]) scrollToId(p[1]); return; }
+      return renderDoc(view, p[1], true).catch(fail);
     }
     if (view === "psalter") return renderPsalter(p[1]).catch(fail);
     if (view === "essay") {
