@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "27"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "28"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -470,6 +470,7 @@
     }).join(" · ") + "</p>";
   }
 
+  var docPage = {};
   function renderDoc(id, focus, standalone) {
     var meta = DOCS[id];
     var base = standalone ? "/" + SLUG[id] + "/" : "/doc/" + id + "/";
@@ -479,41 +480,59 @@
     app.innerHTML = '<p class="loading">Loading…</p>';
     return Promise.all([loadDoc(id), harmonyIndex()]).then(function (res) {
       var data = res[0], idx = res[1];
-      var toc = "", body = "";
+      var toc = "", body = "", pages = [];
       if (standalone) proofOverride = state.docProofs;
       var hasProofs = id === "wcf" || id === "lc" || id === "sc";
       if (id === "wcf") {
         toc = data.chapters.map(function (c, i) { return '<a href="' + base + 'ch' + (i + 1) + '">' + roman(i + 1) + ". " + esc(c.title.replace(/^Of /, "")) + "</a>"; }).join("");
-        body = data.chapters.map(function (c, i) {
+        pages = data.chapters.map(function (c, i) {
           var ch = i + 1;
-          return '<h2 id="ch' + ch + '">Chapter ' + roman(ch) + "<br><small>" + esc(c.title) + "</small></h2>" + hl(idx.wcf[ch]) +
-            c.sections.map(function (s, j) { return wcfSection(data, ch, j + 1); }).join("");
-        }).join("");
+          return { label: roman(ch) + ". " + c.title, html: '<h2 id="ch' + ch + '">Chapter ' + roman(ch) + "<br><small>" + esc(c.title) + "</small></h2>" + hl(idx.wcf[ch]) +
+            c.sections.map(function (s, j) { return wcfSection(data, ch, j + 1); }).join("") };
+        });
       } else if (id === "lc" || id === "sc") {
         var step = id === "lc" ? 20 : 10;
         for (var a = 1; a <= data.questions.length; a += step) {
           toc += '<a href="' + base + id + "-" + a + '">Questions ' + a + "–" + Math.min(a + step - 1, data.questions.length) + "</a>";
         }
-        body = data.questions.map(function (q) {
+        var pstep = 10;
+        data.questions.forEach(function (q, k) {
           var head = data.headings && data.headings[q.n] ? '<h2 class="cat-head">' + esc(data.headings[q.n]) + "</h2>" : "";
-          return head + qaBlock(id, data, q.n) + hl(idx[id][q.n]);
-        }).join("");
+          if (k % pstep === 0) pages.push({ label: "Questions " + q.n + "–" + Math.min(q.n + pstep - 1, data.questions.length), html: "" });
+          pages[pages.length - 1].html += head + qaBlock(id, data, q.n) + hl(idx[id][q.n]);
+        });
       } else {
         toc = data.sections.map(function (s) { return '<a href="/doc/' + id + "/" + esc(s.id) + '">' + esc(s.heading) + "</a>"; }).join("");
-        body = data.sections.map(function (s) {
-          return '<h2 id="' + esc(s.id) + '">' + esc(s.heading) + "</h2>" + harmonyLinks(idx[id][s.id]) +
-            s.paragraphs.map(function (p) { return "<p>" + clean(p) + "</p>"; }).join("");
-        }).join("");
-        if (data.source) body += '<p class="essay-meta">Text: <a href="' + esc(data.source) + '" rel="noopener">' + esc(data.source.replace(/^https?:\/\//, "")) + "</a></p>";
+        pages = data.sections.map(function (s) {
+          return { label: s.heading, html: '<h2 id="' + esc(s.id) + '">' + esc(s.heading) + "</h2>" + harmonyLinks(idx[id][s.id]) +
+            s.paragraphs.map(function (p) { return "<p>" + clean(p) + "</p>"; }).join("") };
+        });
+        if (data.source) pages[pages.length - 1].html += '<p class="essay-meta">Text: <a href="' + esc(data.source) + '" rel="noopener">' + esc(data.source.replace(/^https?:\/\//, "")) + "</a></p>";
       }
       proofOverride = null;
+      // In the app, one chapter (or ten questions, or one section) at a time, with a chooser.
+      var paged = IN_APP && pages.length > 1, cur = 0;
+      if (paged) {
+        if (focus) pages.forEach(function (pg, k) { if (pg.html.indexOf('id="' + focus + '"') >= 0) cur = k; });
+        else if (docPage[id] != null) cur = Math.min(docPage[id], pages.length - 1);
+        docPage[id] = cur;
+        var chooser = '<label class="doc-pick"><span>' + (id === "wcf" ? "Chapter" : id === "lc" || id === "sc" ? "Questions" : "Section") + '</span><select class="doc-page">' +
+          pages.map(function (pg, k) { return '<option value="' + k + '"' + (k === cur ? " selected" : "") + ">" + esc(pg.label) + "</option>"; }).join("") + "</select></label>";
+        var pnav = '<div class="doc-pnav">' + (cur > 0 ? '<button type="button" data-pg="' + (cur - 1) + '">← ' + esc(pages[cur - 1].label) + "</button>" : "<span></span>") +
+          (cur < pages.length - 1 ? '<button type="button" data-pg="' + (cur + 1) + '">' + esc(pages[cur + 1].label) + " →</button>" : "<span></span>") + "</div>";
+        body = chooser + pages[cur].html + pnav;
+      } else body = pages.map(function (pg) { return pg.html; }).join("");
       var curProofs = standalone ? state.docProofs : state.proofs;
       var proofBar = hasProofs ? '<div class="tool doc-proofs">' + '<div class="toggle-proofs seg" role="group" aria-label="Proof texts">' + PROOF_MODES.map(function (m) { return '<button type="button" data-proofs="' + m.id + '" aria-pressed="' + (curProofs === m.id) + '">' + esc(m.label) + "</button>"; }).join("") + '</div><span class="tool-label">Proof Texts</span></div>' : "";
       app.innerHTML = '<div class="page-head"><p class="eyebrow"><a href="/">The Westminster Standards</a></p><h1>' + esc(meta.title) + "</h1></div>" +
         '<div class="doc-layout"><nav class="doc-toc" aria-label="Contents">' + toc + '</nav><article class="doc-body">' + proofBar + body + "</article></div>";
       app.querySelectorAll("[data-proofs]").forEach(function (b) { b.addEventListener("click", function () { changeOption(standalone ? "docProofs" : "proofs", b.getAttribute("data-proofs")); }); });
+      var goPage = function (k) { docPage[id] = +k; renderDoc(id, null, standalone).then(function () { window.scrollTo(0, 0); }); };
+      var pick = app.querySelector(".doc-page");
+      if (pick) pick.addEventListener("change", function () { goPage(pick.value); });
+      app.querySelectorAll("[data-pg]").forEach(function (b) { b.addEventListener("click", function () { goPage(b.getAttribute("data-pg")); }); });
       tagRefs(app);
-      if (focus) scrollToId(focus); else window.scrollTo(0, 0);
+      if (focus && !(paged && focus === "ch1")) scrollToId(focus); else window.scrollTo(0, 0);
     });
   }
 
@@ -527,22 +546,42 @@
       var ps = psalter[n - 1];
       var grid = '<div class="psalm-grid">' + psalter.map(function (p) { return '<a href="/psalter/' + p.number + '"' + (p.number === n ? ' class="current" aria-current="page"' : "") + ">" + p.number + "</a>"; }).join("") + "</div>";
       var versions = ps.versions.map(function (v, i) {
-        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + "</p>" : "") + tuneBarHtml(v, i, recs[v.music]) + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
+        return '<div class="psalm-version">' + (v.label ? '<p class="psalm-title">' + esc(v.label) + "</p>" : "") + (v.meter ? '<p class="psalm-meta">' + esc(v.meter) + "</p>" : "") + tuneBarHtml(v, i, recs[v.music], n) + psalmVersesHtml(ps, null, { version: i, whole: true }) + "</div>";
       }).join("");
       var uses = idx.psalm[n] ? '<div class="psalm-uses"><strong>Sung in the harmony with:</strong> ' + idx.psalm[n].map(function (r) { return '<a href="/harmony/' + esc(r.id) + '">' + esc(r.title) + "</a>"; }).join("") + "</div>" : "";
       var prev = n > 1 ? '<a href="/psalter/' + (n - 1) + '">← Psalm ' + (n - 1) + "</a>" : "<span></span>";
       var next = n < psalter.length ? '<a href="/psalter/' + (n + 1) + '">Psalm ' + (n + 1) + " →</a>" : "<span></span>";
-      app.innerHTML = '<div class="page-head"><p class="eyebrow">The Psalms of David in Metre · 1650</p><h1>The Scottish Psalter</h1><p class="lede">Allowed by the General Assembly of the Kirk of Scotland, and appointed to be sung in congregations and families.</p></div>' +
+      app.innerHTML = '<div class="page-head psalter-head"><p class="eyebrow">The Psalms of David in Metre · 1650</p><h1>The Scottish Psalter</h1><p class="lede">Allowed by the General Assembly of the Kirk of Scotland, and appointed to be sung in congregations and families.</p></div>' +
         '<div class="psalter-layout"><nav class="psalm-index" aria-label="Psalms"><details class="psalm-picker"' + (chosen ? "" : " open") + '><summary><span class="picker-current">Psalm ' + n + '</span><span class="picker-hint">Choose another psalm</span></summary>' + grid + "</details></nav>" +
-        '<article class="psalm-page psalm no-reftag"><h2 style="margin-top:0">Psalm ' + n + "</h2>" + versions + uses + '<div class="psalm-nav">' + prev + next + "</div></article></div>";
+        '<article class="psalm-page psalm no-reftag"><h2 class="psalm-h" style="margin-top:0">Psalm ' + n + "</h2>" + versions + uses + '<div class="psalm-nav">' + prev + next + "</div></article></div>";
       bindMusic(ps, n);
       if (window.scrollY > 300) window.scrollTo(0, 0);
+      var openFirst = keepMusic; keepMusic = false;
+      ps.versions.forEach(function (v, i) {
+        var mine = myTune(n, i);
+        if (!mine && openFirst && i === 0 && v.recIds && v.recIds.length) mine = { tune: v.recIds[0], from: 0, to: null };
+        if (!mine || !v.recIds) return;
+        var panel = app.querySelector('.music-panel[data-v="' + i + '"]');
+        panel.state = { from: mine.from, to: mine.to, tune: mine.tune };
+        app.querySelectorAll('.tune-chip[data-v="' + i + '"]').forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-tune") === mine.tune); });
+        openMusic(panel, ps, n, v, mine.tune, false, null, true);
+      });
     });
   }
 
   // ---------- Psalm music (Integrated Psalter App, by Jonathan Levi) ----------
   var MUSIC_CREDIT = 'Music from the <a href="https://alpha.psalterapp.com/" rel="noopener">Integrated Psalter App</a> by Jonathan Levi, used with permission.';
-  var musicLib = null, musicFiles = {}, player = null;
+  var musicLib = null, musicFiles = {}, player = null, keepMusic = false;
+  // In the app, redraw an open tune to fit when the phone turns.
+  var fitTimer = null;
+  window.addEventListener("resize", function () {
+    if (!IN_APP) return;
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () {
+      if (player) return;
+      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { if (p.redraw) p.redraw(); });
+    }, 250);
+  });
   function musicEngine() {
     if (!musicLib) musicLib = new Promise(function (ok, no) {
       var s = document.createElement("script");
@@ -570,12 +609,17 @@
     if (m.length < 2) return "Verse " + r;
     return m[1] === "" ? "Verses " + m[0] + " to the end" : "Verses " + m[0] + "–" + m[1];
   }
-  function tuneBarHtml(v, i, recs) {
+  // "My tune": the tune and verses chosen for each psalm, remembered on this device.
+  function myTune(n, i) { var all = store.get("myTunes", {}); return all[n + "." + i] || null; }
+  function setMyTune(n, i, val) { var all = store.get("myTunes", {}); if (val) all[n + "." + i] = val; else delete all[n + "." + i]; store.set("myTunes", all); }
+  function tuneBarHtml(v, i, recs, n) {
     if (!v.music || !recs || !recs.length) return "";
+    var mine = n ? myTune(n, i) : null;
     v.recIds = []; v.recNames = {};
     recs.forEach(function (r) { if (!v.recNames[r[1]]) { v.recIds.push(r[1]); v.recNames[r[1]] = r[0]; } });
     var chip = function (r) {
-      return '<button type="button" class="tune-chip" data-v="' + i + '" data-tune="' + esc(r[1]) + '"' + (r[2] ? ' data-range="' + esc(r[2]) + '"' : "") + ">" + esc(r[0]) + "</button>";
+      var star = mine && mine.tune === r[1] && !r[2] ? '<span class="mine-star" aria-label="your tune">★</span>' : "";
+      return '<button type="button" class="tune-chip" data-v="' + i + '" data-tune="' + esc(r[1]) + '"' + (r[2] ? ' data-range="' + esc(r[2]) + '"' : "") + ">" + star + esc(r[0]) + "</button>";
     };
     var whole = recs.filter(function (r) { return !r[2]; });
     var groups = [], byRange = {};
@@ -676,7 +720,7 @@
       });
     });
   }
-  function openMusic(panel, ps, n, v, tuneId, focusPicker, range) {
+  function openMusic(panel, ps, n, v, tuneId, focusPicker, range, quiet) {
     stopMusic();
     var host = panel.closest(".psalm-version"), wasOpen = host.classList.contains("music-on");
     panel.hidden = false;
@@ -685,7 +729,7 @@
       var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
       if (Math.abs(window.scrollY - top) > 4) window.scrollTo(0, top);
     };
-    if (!wasOpen) toHost();
+    if (!wasOpen && !quiet) toHost();
     var st = panel.state || (panel.state = { from: 0, to: null });
     st.tune = tuneId;
     if (!panel.firstChild) panel.innerHTML = '<p class="music-loading">Loading the music…</p>';
@@ -694,33 +738,54 @@
       var span = range ? stanzaRange(psalm, range) : null;
       if (span) { st.from = span[0]; st.to = span[1]; }
       else if (st.to === null) st.to = Math.min(psalm.stanzas.length - 1, 5);
+      st.to = Math.min(st.to, psalm.stanzas.length - 1); st.from = Math.min(st.from, st.to);
+      var vi = +panel.getAttribute("data-v");
       var fam = PM.metreType[psalm.metre];
       var others = Object.keys(infos).filter(function (k) { return PM.metreType[infos[k].metre] === fam && v.recIds.indexOf(k) < 0; })
         .sort(function (a, b) { return tuneLabel(infos[a].name).localeCompare(tuneLabel(infos[b].name)); });
       var opt = function (k, label) { return '<option value="' + esc(k) + '"' + (k === st.tune ? " selected" : "") + ">" + esc(label) + "</option>"; };
       var stanzaOpts = function (names, sel) { return names.map(function (nm, k) { return '<option value="' + k + '"' + (k === sel ? " selected" : "") + ">" + esc(nm.replace(/b$/, "½").replace(/a$/, "")) + "</option>"; }).join(""); };
       panel.innerHTML =
-        '<button type="button" class="m-back">← Back to the words</button>' +
+        '<div class="m-row"><button type="button" class="m-back">← Back to the words</button><button type="button" class="m-mine"></button></div>' +
         '<div class="music-tools">' +
-          '<label>Tune <select class="m-tune"><optgroup label="Recommended">' + v.recIds.map(function (k) { return opt(k, v.recNames[k]); }).join("") + "</optgroup>" +
+          '<span class="m-name">Psalm ' + n + '</span>' +
+          (IN_APP ? '<label class="m-psalm-l">Psalm <select class="m-psalm">' + Array.apply(null, Array(150)).map(function (x, k) { return '<option value="' + (k + 1) + '"' + (k + 1 === n ? " selected" : "") + ">" + (k + 1) + "</option>"; }).join("") + "</select></label>" : "") +
+          '<label class="m-tune-l">Tune <select class="m-tune"><optgroup label="Recommended">' + v.recIds.map(function (k) { return opt(k, v.recNames[k]); }).join("") + "</optgroup>" +
             (others.length ? '<optgroup label="Other tunes in this metre">' + others.map(function (k) { return opt(k, tuneLabel(infos[k].name)); }).join("") + "</optgroup>" : "") + "</select></label>" +
-          '<label>Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
+          '<label class="m-verses-l">Verses <select class="m-from">' + stanzaOpts(psalm.stanzaFromNames, st.from) + '</select> to <select class="m-to">' + stanzaOpts(psalm.stanzaToNames, st.to) + "</select></label>" +
           '<span class="music-btns"><button type="button" class="m-play">Play</button><button type="button" class="m-print">Print</button><button type="button" class="m-full">Full screen</button><button type="button" class="m-exit">Exit full screen</button></span>' +
         "</div>" +
         '<div class="score" role="img" aria-label="Music for Psalm ' + n + '"><p class="music-loading">Loading the music…</p></div>' +
         '<p class="music-credit">' + MUSIC_CREDIT + "</p>";
       if (focusPicker) panel.querySelector(".m-tune").focus();
       var redraw = function () { stopMusic(); return drawScore(panel, PM, psalm, infos, ps, n, v); };
-      if (!wasOpen) requestAnimationFrame(toHost);
+      if (!wasOpen && !quiet) requestAnimationFrame(toHost);
       panel.redraw = redraw;
+      var mineBtn = panel.querySelector(".m-mine");
+      var showMine = function () {
+        var m = myTune(n, vi), same = m && m.tune === st.tune && m.from === st.from && m.to === st.to;
+        mineBtn.classList.toggle("on", !!same);
+        mineBtn.textContent = same ? "★ My tune" : m ? "☆ Make this my tune" : "☆ Set as my tune";
+        mineBtn.title = same ? "Tap to forget this choice" : "Remember this tune and these verses for Psalm " + n;
+      };
+      showMine();
+      mineBtn.addEventListener("click", function () {
+        var m = myTune(n, vi), same = m && m.tune === st.tune && m.from === st.from && m.to === st.to;
+        setMyTune(n, vi, same ? null : { tune: st.tune, from: st.from, to: st.to });
+        app.querySelectorAll('.tune-chip[data-v="' + vi + '"]').forEach(function (c) {
+          var star = c.querySelector(".mine-star"); if (star) star.remove();
+          if (!same && c.getAttribute("data-tune") === st.tune && !c.getAttribute("data-range")) c.insertAdjacentHTML("afterbegin", '<span class="mine-star" aria-label="your tune">★</span>');
+        });
+        showMine();
+      });
       panel.wideDraw = function () { stopMusic(); return drawScore(panel, PM, psalm, infos, ps, n, v, true); };
       panel.querySelector(".m-tune").addEventListener("change", function (e) {
         st.tune = e.target.value;
         app.querySelectorAll('.tune-chip[data-v="' + panel.getAttribute("data-v") + '"]').forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-tune") === st.tune); });
-        redraw();
+        showMine(); redraw();
       });
-      panel.querySelector(".m-from").addEventListener("change", function (e) { st.from = +e.target.value; if (st.to < st.from) { st.to = st.from; panel.querySelector(".m-to").value = st.to; } redraw(); });
-      panel.querySelector(".m-to").addEventListener("change", function (e) { st.to = +e.target.value; if (st.from > st.to) { st.from = st.to; panel.querySelector(".m-from").value = st.from; } redraw(); });
+      panel.querySelector(".m-from").addEventListener("change", function (e) { st.from = +e.target.value; if (st.to < st.from) { st.to = st.from; panel.querySelector(".m-to").value = st.to; } showMine(); redraw(); });
+      panel.querySelector(".m-to").addEventListener("change", function (e) { st.to = +e.target.value; if (st.from > st.to) { st.from = st.to; panel.querySelector(".m-from").value = st.from; } showMine(); redraw(); });
       panel.querySelector(".m-back").addEventListener("click", function () {
         stopMusic(); panel.hidden = true;
         var host = panel.closest(".psalm-version");
@@ -730,10 +795,14 @@
         if (window.scrollY > top) window.scrollTo(0, top);
       });
       panel.querySelector(".m-print").addEventListener("click", function () { printMusic(panel); });
+      var psSel = panel.querySelector(".m-psalm");
+      if (psSel) psSel.addEventListener("change", function () { stopMusic(); keepMusic = true; navigate("/psalter/" + psSel.value); });
       panel.querySelector(".m-full").addEventListener("click", function () { enterFull(panel); });
       panel.querySelector(".m-exit").addEventListener("click", function () { exitFull(); });
       panel.querySelector(".m-play").addEventListener("click", function (e) { togglePlay(panel, e.target); });
-      redraw().then(function () { if (!wasOpen) toHost(); });
+      panel.querySelector(".m-name").textContent = "Psalm " + n + " · " + (v.recNames[st.tune] || tuneLabel(infos[st.tune].name));
+      panel.querySelector(".m-tune").addEventListener("change", function () { panel.querySelector(".m-name").textContent = "Psalm " + n + " · " + (v.recNames[st.tune] || tuneLabel(infos[st.tune].name)); });
+      redraw().then(function () { if (!wasOpen && !quiet) toHost(); });
     }).catch(function () {
       panel.innerHTML = '<p class="music-loading">The music could not be loaded. Check your connection and try again.</p>';
     });
@@ -751,19 +820,66 @@
       p.stanzaFrom = st.from; p.stanzaTo = st.to;
       var title = "Psalm " + n + (ps.versions.length > 1 ? " (" + (v.label || "Version " + (+panel.getAttribute("data-v") + 1)) + ")" : "");
       var abc = PM.buildAbc(tune, p, title, {});
-      abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" ' + (narrow ? 14 : 15) + '\n%%annotationfont "EB Garamond" 14\n');
-      var vis = null;
+      var fit = IN_APP && !wide;
+      if (fit) {
+        // In the app the tune's name shows in the controls, so the score drops its heading to fit the screen.
+        var k = abc.indexOf("\nK:");
+        abc = abc.slice(0, k).replace(/^[TPCO]:.*$\n?/gm, "") + abc.slice(k);
+      }
+      abc = abc.replace(/^X:1\n/, 'X:1\n%%titlefont "EB Garamond" 24\n%%subtitlefont "EB Garamond" 17\n%%composerfont "EB Garamond" italic 14\n%%partsfont Inter 11\n%%vocalfont "EB Garamond" ' + (fit ? 17 : narrow ? 14 : 15) + '\n%%annotationfont "EB Garamond" 14\n');
       var notes = Math.max.apply(null, tune.systems.map(function (sy) { return (String(sy.s).replace(/![^!]*!/g, "").match(/[A-Ga-g]/g) || []).length; }));
-      var opts = narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
-        : { staffWidth: Math.min(1400, Math.max(820, notes * 60, wide ? 0 : box.clientWidth - 40)) };
-      opts.visualObjOut = function (o) { vis = o; };
-      var svg = PM.renderAbc(abc, opts);
-      var w = +svg.getAttribute("width"), h = +svg.getAttribute("height");
-      if (w && h) { svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.removeAttribute("width"); svg.removeAttribute("height"); }
-      svg.setAttribute("aria-hidden", "true");
-      box.innerHTML = ""; box.appendChild(svg);
-      panel.visual = vis;
+      var draw = function (opts) {
+        var vis = null;
+        opts.visualObjOut = function (o) { vis = o; };
+        var svg = PM.renderAbc(abc, opts);
+        var w = +svg.getAttribute("width"), h = +svg.getAttribute("height");
+        if (w && h) { svg.setAttribute("viewBox", "0 0 " + w + " " + h); svg.removeAttribute("width"); svg.removeAttribute("height"); }
+        svg.setAttribute("aria-hidden", "true");
+        return { svg: svg, vis: vis, w: w, h: h };
+      };
+      var out;
+      if (fit) {
+        // Try one, two or all phrases to a line, and keep whichever shows the whole tune largest
+        // in the space left on screen. If even the best is too small to read, fill the width and scroll.
+        var room = fitRoom(panel, box), phr = phraseBreaks(tune);
+        var cands = [
+          { staffWidth: 450, abcjsRender: { lineBreaks: [phr] } },
+          { staffWidth: 600, abcjsRender: { lineBreaks: [phr.filter(function (b, i) { return i % 2 === 1; })] } },
+          { staffWidth: 760, abcjsRender: { lineBreaks: [phr.filter(function (b, i) { return i % 2 === 1; })] } },
+          { staffWidth: Math.min(1400, Math.max(820, notes * 60)) }
+        ];
+        var best = null, wideBest = null;
+        cands.forEach(function (o) {
+          var r = draw(o);
+          r.scale = Math.min(room.w / r.w, room.h / r.h, 1.15);
+          r.wscale = Math.min(room.w / r.w, 1.15);
+          if (!best || r.scale > best.scale) best = r;
+          if (o.staffWidth === (room.w > room.h ? 760 : 450)) wideBest = r;
+        });
+        out = best.scale >= 0.3 ? best : wideBest;
+        out.svg.style.width = Math.floor(out.w * (out === best ? best.scale : out.wscale)) + "px";
+        box.classList.add("fit");
+      } else {
+        out = draw(narrow ? { staffWidth: 450, abcjsRender: { lineBreaks: [phraseBreaks(tune)] } }
+          : { staffWidth: Math.min(1400, Math.max(820, notes * 60, wide ? 0 : box.clientWidth - 40)) });
+      }
+      box.innerHTML = ""; box.appendChild(out.svg);
+      panel.visual = out.vis;
     }).catch(function () { box.innerHTML = '<p class="music-loading">This tune could not be loaded.</p>'; });
+  }
+  // The space the score may fill without scrolling: the screen below the controls,
+  // less the app's tab bar when not in full screen.
+  function fitRoom(panel, box) {
+    var full = document.body.classList.contains("music-full");
+    var host = panel.closest(".psalm-version");
+    var above = box.getBoundingClientRect().top - (full ? host.getBoundingClientRect().top - host.scrollTop : host.getBoundingClientRect().top);
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;bottom:0;height:env(safe-area-inset-bottom);visibility:hidden";
+    document.body.appendChild(probe);
+    var inset = probe.offsetHeight; probe.remove();
+    // Not in full screen, the app's floating tab bar covers the bottom of the page.
+    var h = window.innerHeight - above - (full ? 14 : Math.max(inset, 34) + 116);
+    return { w: Math.max(200, box.clientWidth - 4), h: Math.max(220, h) };
   }
   // On phones each line of music holds one line of the psalm: break after every phrase mark (||),
   // and split any line that would still be long.
@@ -1043,7 +1159,19 @@
 
   // ---------- Catechism memory ----------
   var MEM_STATUS = [["0", "Not started"], ["1", "Working"], ["2", "Memorized"]];
-  var CATS = { sc: { name: "Shorter Catechism", doc: "sc" }, lc: { name: "Larger Catechism", doc: "lc" } };
+  var CATS = { sc: { name: "Shorter Catechism", doc: "sc" }, lc: { name: "Larger Catechism", doc: "lc" }, ps: { name: "Psalms" } };
+  function isPs() { return mem.cat === "ps"; }
+  function qLabel(n) { return isPs() ? "Psalm " + n : "Q. " + n; }
+  // The psalms as memory items: the first line is the prompt, the whole psalm the answer.
+  function memItems() {
+    if (!isPs()) return loadDoc(CATS[mem.cat].doc).then(function (d) { return d.questions; });
+    return load("psalter").then(function (ps) {
+      return ps.map(function (p) {
+        var vs = p.versions[0].verses;
+        return { n: p.number, q: vs[0].lines[0], a: vs.map(function (v) { return v.n + " " + v.lines.join("\n"); }).join("\n\n") };
+      });
+    });
+  }
   var mem = null, memView = { member: null, practice: null, filter: "all" };
   function memLoad() {
     mem = store.get("memory", null) || { members: [], status: {}, cat: "sc" };
@@ -1067,8 +1195,7 @@
   function renderMemory() {
     setTitle("Catechism Memory");
     memLoad();
-    return loadDoc(CATS[mem.cat].doc).then(function (d) {
-      var qs = d.questions;
+    return memItems().then(function (qs) {
       if (memView.member && !mem.members.some(function (m) { return m.id === memView.member; })) memView.member = null;
       if (memView.practice) return memPractice(qs);
       if (memView.member) return memMember(qs);
@@ -1076,8 +1203,8 @@
     });
   }
   function memHead(sub) {
-    return '<header class="mem-head"><p class="eyebrow">Catechism Memory</p><h1>' + sub + "</h1>" +
-      '<div class="mem-cat">' + segmented("cat", [["sc", "Shorter Catechism"], ["lc", "Larger Catechism"]], mem.cat) + "</div></header>";
+    return '<header class="mem-head"><p class="eyebrow">' + (isPs() ? "Psalm Memory" : "Catechism Memory") + "</p><h1>" + sub + "</h1>" +
+      '<div class="mem-cat">' + segmented("cat", [["sc", "Shorter"], ["lc", "Larger"], ["ps", "Psalms"]], mem.cat) + "</div></header>";
   }
   function bindCat() {
     app.querySelectorAll("[data-cat]").forEach(function (b) {
@@ -1092,11 +1219,11 @@
         '<button type="button" class="mem-edit" aria-label="Rename or remove ' + esc(m.name) + '">Edit</button></div>' +
         memBar(c, qs.length) +
         '<p class="mem-counts"><span class="k2">' + c[2] + ' memorized</span><span class="k1">' + c[1] + ' working</span><span class="k0">' + c[0] + " not started</span></p>" +
-        '<div class="mem-strip" title="Each square is one question">' + strip + "</div>" +
-        '<div class="mem-actions"><button type="button" class="btn mem-practise">Practise</button><button type="button" class="mem-open">See every question</button></div></div>';
+        '<div class="mem-strip" title="Each square is one ' + (isPs() ? "psalm" : "question") + '">' + strip + "</div>" +
+        '<div class="mem-actions"><button type="button" class="btn mem-practise">Practise</button><button type="button" class="mem-open">See every ' + (isPs() ? "psalm" : "question") + '</button></div></div>';
     }).join("");
-    app.innerHTML = '<div class="memory">' + memHead("Learning the Catechism together") +
-      '<p class="lede">Add each member of the family, then practise one question at a time. Mark each question as <b class="k1">working</b> or <b class="k2">memorized</b> to see where everyone is.</p>' +
+    app.innerHTML = '<div class="memory">' + memHead(isPs() ? "Learning the Psalms together" : "Learning the Catechism together") +
+      '<p class="lede">Add each member of the family, then practise one ' + (isPs() ? "psalm" : "question") + ' at a time. Mark each as <b class="k1">working</b> or <b class="k2">memorized</b> to see where everyone is.</p>' +
       (mem.members.length ? '<div class="mem-grid">' + cards + "</div>" : '<p class="mem-empty">No one added yet. Start by adding yourself or a child below.</p>') +
       '<form class="mem-add"><label for="mem-name">Add a family member</label><div><input id="mem-name" type="text" maxlength="40" placeholder="Name" autocomplete="off"><button type="submit" class="btn">Add</button></div></form>' +
       '<details class="mem-backup"><summary>Back up or move this progress</summary><p>Progress is kept only on this device. Save a backup file to keep it safe, or to carry it to another phone or computer.</p>' +
@@ -1144,7 +1271,7 @@
     var id = memView.member, c = memCounts(id, qs), f = memView.filter;
     var rows = qs.filter(function (q) { return f === "all" || String(memStatus(id, q.n)) === f; }).map(function (q) {
       var s = memStatus(id, q.n);
-      return '<li class="mem-q s' + s + '"><details><summary><span class="mem-n">Q. ' + q.n + "</span> " + esc(plainAnswer(q.q)) + "</summary><p>" + esc(plainAnswer(q.a)) + "</p></details>" +
+      return '<li class="mem-q s' + s + '"><details><summary><span class="mem-n">' + qLabel(q.n) + "</span> " + esc(plainAnswer(q.q)) + "</summary><p>" + esc(isPs() ? q.a : plainAnswer(q.a)) + "</p></details>" +
         segmented("st-" + q.n, MEM_STATUS, String(s)) + "</li>";
     }).join("");
     app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← The whole family</button>' + memHead(memberName()) +
@@ -1152,7 +1279,7 @@
       '<p class="mem-counts"><span class="k2">' + c[2] + ' memorized</span><span class="k1">' + c[1] + ' working</span><span class="k0">' + c[0] + " not started</span></p>" +
       '<p><button type="button" class="btn mem-practise">Practise</button></p>' +
       '<div class="mem-filter">' + segmented("filter", [["all", "All"], ["0", "Not started"], ["1", "Working"], ["2", "Memorized"]], f) + "</div>" +
-      '<ol class="mem-list">' + (rows || '<li class="mem-none">No questions here yet.</li>') + "</ol></div>";
+      '<ol class="mem-list">' + (rows || '<li class="mem-none">Nothing here yet.</li>') + "</ol></div>";
     bindCat();
     app.querySelector(".mem-back").addEventListener("click", function () { memView.member = null; renderMemory().then(function () { window.scrollTo(0, 0); }); });
     app.querySelector(".mem-practise").addEventListener("click", function () { memView.practice = { setup: true }; renderMemory().then(function () { window.scrollTo(0, 0); }); });
@@ -1170,10 +1297,10 @@
       var firstNew = qs.filter(function (q) { return !memStatus(id, q.n); })[0];
       app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← ' + memberName() + "</button>" + memHead("Practise with " + memberName()) +
         '<div class="mem-choices">' +
-        '<button type="button" data-go="1"' + (c[1] ? "" : " disabled") + '><b>Questions being learned</b><span>' + c[1] + " marked working</span></button>" +
-        '<button type="button" data-go="new"' + (firstNew ? "" : " disabled") + '><b>Start the next new questions</b><span>' + (firstNew ? "From Q. " + firstNew.n + ", five at a time" : "None left") + "</span></button>" +
+        '<button type="button" data-go="1"' + (c[1] ? "" : " disabled") + '><b>' + (isPs() ? "Psalms" : "Questions") + ' being learned</b><span>' + c[1] + " marked working</span></button>" +
+        '<button type="button" data-go="new"' + (firstNew ? "" : " disabled") + '><b>Start the next new ' + (isPs() ? "psalm" : "questions") + '</b><span>' + (firstNew ? "From " + qLabel(firstNew.n) + (isPs() ? ", one at a time" : ", five at a time") : "None left") + "</span></button>" +
         '<button type="button" data-go="2"' + (c[2] ? "" : " disabled") + '><b>Review what is memorized</b><span>' + c[2] + " memorized, in a shuffled order</span></button>" +
-        '<div class="mem-range"><b>Choose questions</b><span>From <input type="number" min="1" max="' + qs.length + '" value="1" class="r-from"> to <input type="number" min="1" max="' + qs.length + '" value="' + Math.min(10, qs.length) + '" class="r-to"></span><button type="button" data-go="range">Start</button></div>' +
+        '<div class="mem-range"><b>Choose ' + (isPs() ? "psalms" : "questions") + '</b><span>From <input type="number" min="1" max="' + qs.length + '" value="1" class="r-from"> to <input type="number" min="1" max="' + qs.length + '" value="' + Math.min(10, qs.length) + '" class="r-to"></span><button type="button" data-go="range">Start</button></div>' +
         "</div></div>";
       bindCat();
       app.querySelector(".mem-back").addEventListener("click", function () { memView.practice = null; renderMemory(); });
@@ -1182,7 +1309,7 @@
           var g = b.getAttribute("data-go"), list;
           if (g === "1") list = qs.filter(function (q) { return memStatus(id, q.n) === 1; });
           else if (g === "2") list = qs.filter(function (q) { return memStatus(id, q.n) === 2; }).sort(function () { return Math.random() - .5; });
-          else if (g === "new") list = qs.filter(function (q) { return !memStatus(id, q.n); }).slice(0, 5);
+          else if (g === "new") list = qs.filter(function (q) { return !memStatus(id, q.n); }).slice(0, isPs() ? 1 : 5);
           else {
             var a = +app.querySelector(".r-from").value || 1, z = +app.querySelector(".r-to").value || a;
             if (z < a) { var t = a; a = z; z = t; }
@@ -1197,7 +1324,7 @@
     }
     if (p.i >= p.list.length) {
       app.innerHTML = '<div class="memory">' + memHead("Well done, " + memberName()) +
-        '<div class="mem-done"><p>' + p.list.length + " question" + (p.list.length === 1 ? "" : "s") + " practised.</p>" +
+        '<div class="mem-done"><p>' + p.list.length + " " + (isPs() ? "psalm" : "question") + (p.list.length === 1 ? "" : "s") + " practised.</p>" +
         '<p class="mem-counts"><span class="k2">' + p.marks[2] + ' memorized</span><span class="k1">' + p.marks[1] + " still working</span></p>" +
         '<p><button type="button" class="btn mem-again">Practise more</button> <button type="button" class="mem-back2">See ' + memberName() + "’s progress</button></p></div></div>";
       bindCat();
@@ -1208,10 +1335,10 @@
     var q = qs.filter(function (x) { return x.n === p.list[p.i]; })[0], s = memStatus(id, q.n);
     app.innerHTML = '<div class="memory"><button type="button" class="m-back mem-back">← Stop practising</button>' +
       '<div class="mem-flash"><p class="mem-step">' + memberName() + " · " + (p.i + 1) + " of " + p.list.length + " · " + MEM_STATUS[s][1].toLowerCase() + "</p>" +
-      '<p class="mem-qn">Question ' + q.n + "</p><p class=\"mem-qq\">" + esc(plainAnswer(q.q)) + "</p>" +
-      (p.shown ? '<p class="mem-qa">' + esc(plainAnswer(q.a)) + "</p>" +
+      '<p class="mem-qn">' + (isPs() ? "Psalm " : "Question ") + q.n + "</p><p class=\"mem-qq\">" + esc(plainAnswer(q.q)) + (isPs() ? " …" : "") + "</p>" +
+      (p.shown ? '<p class="mem-qa' + (isPs() ? " mem-psalm" : "") + '">' + esc(isPs() ? q.a : plainAnswer(q.a)) + "</p>" +
         '<p class="mem-ask">How did it go?</p><div class="mem-marks"><button type="button" data-mark="2" class="k2">Memorized</button><button type="button" data-mark="1" class="k1">Still working on it</button></div>'
-        : '<p class="mem-say">Say the answer, then check it.</p><button type="button" class="btn mem-show">Show the answer</button>') +
+        : '<p class="mem-say">' + (isPs() ? "Say the psalm, then check it." : "Say the answer, then check it.") + '</p><button type="button" class="btn mem-show">' + (isPs() ? "Show the psalm" : "Show the answer") + '</button>') +
       '<div class="mem-nav"><button type="button" class="mem-prev"' + (p.i ? "" : " disabled") + '>← Previous</button><button type="button" class="mem-skip">Skip →</button></div></div></div>';
     app.querySelector(".mem-back").addEventListener("click", function () { memView.practice = null; renderMemory(); });
     var show = app.querySelector(".mem-show");

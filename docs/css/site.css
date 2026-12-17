@@ -71,7 +71,7 @@ h3 { font-weight: 600; font-size: 1.15rem; margin: 1.6rem 0 .5rem; }
 .seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 999px; padding: 3px; background: var(--card); }
 .seg button { border: 0; background: none; padding: .42rem .95rem; border-radius: 999px; cursor: pointer; color: var(--ink-2); white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.seg button:not([aria-pressed="true"]):hover { background: var(--paper-2); }
+.seg button:not([aria-pressed="true"]):not(.on):hover { background: var(--paper-2); }
 .check { display: inline-flex; gap: .4rem; align-items: center; color: var(--ink-2); cursor: pointer; }
 .check input { accent-color: var(--accent); width: 1rem; height: 1rem; }
 .search { margin-left: auto; position: relative; }
@@ -456,7 +456,7 @@ button.btn { border: 0; cursor: pointer; }
 button.btn:disabled { opacity: .6; cursor: default; }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--rule-2); border-radius: 999px; padding: 3px; background: var(--card); font-family: var(--sans); font-size: .85rem; }
 .seg button { border: 0; background: none; padding: .42rem .95rem; border-radius: 999px; cursor: pointer; color: var(--ink-2); }
-.seg button:hover { color: var(--accent); }
+.seg button:not(.on):hover { color: var(--accent); }
 .seg button.on { background: var(--accent); color: #fff; }
 
 /* ---------- Catechism memory ---------- */
@@ -564,3 +564,55 @@ html[data-theme="dark"] .std-harmony { background: #5a1f1c; }
 .std-row small { font-family: var(--sans); font-size: .78rem; color: var(--ink-3); }
 .std-row::after { content: "›"; color: var(--ink-3); font-size: 1.4rem; line-height: 1; }
 .std-row:hover, .std-row:active { background: var(--paper-2); color: var(--ink); }
+
+/* ---------- Your tune for each psalm ---------- */
+.m-row { display: flex; gap: .5rem; margin: 0 0 .7rem; }
+.m-row .m-back { margin: 0; flex: 1; }
+.m-mine { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--sans); font-size: .82rem; color: var(--accent); background: var(--card); border: 1px solid var(--rule-2); border-radius: 999px; padding: .4rem .9rem; cursor: pointer; }
+.m-mine.on { background: var(--accent-soft); border-color: #d4b26a; }
+.mine-star { color: #b8902f; margin-right: .3rem; }
+.tune-chip.on .mine-star { color: #f3d68f; }
+.m-name { display: none; }
+@media print { body.printing-music .m-row { display: none !important; } }
+@media (max-width: 700px) { .m-row .m-back, .m-mine { width: auto; padding: .6rem .7rem; font-size: .86rem; } }
+
+/* ---------- Psalter inside the app: only the controls and the music ---------- */
+.in-app .psalter-head, .in-app .psalm-h, .in-app .psalm-uses, .in-app .psalm-meta, .in-app .m-print { display: none; }
+.in-app main:has(.psalter-layout) { padding-top: .6rem; }
+.in-app .psalter-layout:has(.music-on) .psalm-index, .in-app .psalm-page:has(.music-on) .psalm-nav { display: none; }
+.in-app .psalm-page { padding-top: .9rem; }
+.in-app .psalm-page:has(.music-on) { padding: .3rem .5rem .6rem; border: 0; background: none; box-shadow: none; }
+.in-app .music-on .music-panel { margin: 0; border-top-width: 1px; }
+.in-app .music-tools { display: flex; flex-wrap: wrap; gap: .45rem .6rem; padding-bottom: .5rem; }
+.in-app .music-tools .m-psalm-l { flex: none; }
+.in-app .music-tools .m-tune-l { flex: 1 1 55%; }
+.in-app .music-tools .m-verses-l { flex: none; }
+.in-app .music-tools .music-btns { flex: 1; width: auto; gap: .35rem; }
+.in-app .music-tools .music-btns button { padding: .45rem .3rem; white-space: nowrap; }
+.in-app .music-tools select { padding: .2rem .3rem; }
+.in-app .m-row { margin-bottom: .5rem; }
+.in-app .m-row .m-back, .in-app .m-mine { padding: .45rem .6rem; font-size: .82rem; }
+.in-app .music-tools > * { min-width: 0; }
+.in-app .music-tools label { width: auto !important; }
+.in-app .music-tools .m-tune-l select { flex: 1; width: 100%; min-width: 0; max-width: none; }
+.in-app .music-panel, .in-app .psalm-version, .in-app .psalm-page { min-width: 0; max-width: 100%; }
+.in-app .music-tools .m-full { flex-basis: auto; }
+.in-app .score.fit svg { width: auto; margin: 0 auto; }
+.in-app .score.fit { overflow-x: auto; padding-top: .4rem; }
+/* Full screen in the app: one slim row of controls, then the whole tune */
+.in-app body.music-full .full-host .music-tools { display: flex; align-items: center; padding: .35rem 1rem; }
+.in-app body.music-full .full-host .m-name { display: block; font-family: var(--serif); font-size: 1.05rem; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.in-app body.music-full .full-host .music-btns { width: auto; flex: none; }
+.in-app body.music-full .full-host .music-btns button { flex: none; min-width: 7rem; padding: .35rem .8rem; }
+.in-app body.music-full .full-host .m-row { display: none; }
+.in-app body.music-full .full-host .score { padding-top: .3rem; }
+.mem-psalm { white-space: pre-line; text-align: left; }
+.memory .mem-list .mem-q details p { white-space: pre-line; }
+
+/* ---------- Standards inside the app: one chapter at a time ---------- */
+.doc-pick { display: flex; align-items: center; gap: .6rem; font-family: var(--sans); font-size: .8rem; color: var(--ink-3); margin: .2rem 0 1rem; text-transform: uppercase; letter-spacing: .1em; }
+.doc-pick select { flex: 1; min-width: 0; font: inherit; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ink); background: var(--card); border: 1px solid var(--rule-2); border-radius: 6px; padding: .5rem .6rem; }
+.doc-pnav { display: flex; justify-content: space-between; gap: .6rem; margin: 2rem 0 1rem; }
+.doc-pnav button { flex: 1; max-width: 48%; font-family: var(--sans); font-size: .82rem; color: var(--navy); background: var(--navy-soft); border: 0; border-radius: 999px; padding: .6rem .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.doc-pnav button:last-child { margin-left: auto; }
+.in-app .doc-toc { display: none; }
