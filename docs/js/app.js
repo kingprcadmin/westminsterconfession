@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "58"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "59"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -275,7 +275,7 @@
 
   // ---------- Harmony view ----------
   function readingStrip(row) {
-    if (!row.reading || !row.reading.length) return "";
+    if (IN_APP || !row.reading || !row.reading.length) return "";
     var names = { gebbie: "Gebbie, Experimental Religion", murray: "Murray & Young, Minority Report on Psalmody" };
     return '<div class="reading"><p class="sing-label reading-label">Further reading</p>' + row.reading.map(function (r) {
       return '<a class="read-link" href="/essay/' + r.essay + "/" + esc(r.section) + '">' + esc(names[r.essay] || r.essay) + " · " + esc(r.section.replace(/-/g, " ")) + "</a>";
@@ -1306,7 +1306,7 @@
 
   // ---------- Essays ----------
   function renderEssay(key) {
-    var meta = ESSAYS[key]; if (!meta) return renderNotFound();
+    var meta = !IN_APP && ESSAYS[key]; if (!meta) return Promise.resolve(renderNotFound());
     return load(meta.file).then(function (d) {
       setTitle(d.title);
       var toc = d.sections.filter(function (s) { return s.heading; }).map(function (s) { return '<a href="/essay/' + key + "/" + esc(s.id) + '">' + esc(s.heading) + "</a>"; }).join("");
@@ -1375,7 +1375,7 @@
       ["/memory", "Catechism Memory", "Learn the Shorter or Larger Catechism together as a family, and see where each person is."],
       ["/essay/gebbie", "Experimental Religion", "Douglas Gebbie on the call to faith, to assurance, and to self-examination in the Westminster Standards."],
       ["/essay/murray", "Psalmody", "The Minority Report of John Murray and William Young on song in the public worship of God (1947)."]
-    ].map(function (c) { return '<a class="home-card" href="' + c[0] + '"><span class="home-card-title">' + c[1] + '</span><span class="home-card-text">' + c[2] + "</span></a>"; }).join("");
+    ].filter(function (c) { return !(IN_APP && /^\/essay\//.test(c[0])); }).map(function (c) { return '<a class="home-card" href="' + c[0] + '"><span class="home-card-title">' + c[1] + '</span><span class="home-card-text">' + c[2] + "</span></a>"; }).join("");
     var timeline = [
       ["1643", "The Long Parliament calls an assembly of divines to meet at Westminster Abbey on 1 July, to advise on the worship, government, and doctrine of the Church of England. In August the General Assembly of the Kirk of Scotland, meeting in Edinburgh, and the Scottish Convention of Estates approve the Solemn League and Covenant; on 25 September it is sworn by the English House of Commons and the Westminster Assembly at St Margaret's, Westminster. Commissioners from the Kirk of Scotland then take their seats in the Westminster Assembly."],
       ["1644", "The Covenant is ordered to be taken throughout England, and is sworn in Scotland and by Scottish and Protestant congregations in Ireland."],
@@ -1709,9 +1709,9 @@
       row("/doc/dpw/", "The Directory for the Publick Worship of God", "The order of public worship") +
       row("/doc/dfw/", "The Directory for Family Worship", "Worship in the household") +
       row("/doc/ssk/", "The Sum of Saving Knowledge", "The doctrine of salvation, and its use") +
-      '</div><h2>Further reading</h2><div class="std-list">' +
+      (IN_APP ? "" : '</div><h2>Further reading</h2><div class="std-list">' +
       row("/essay/gebbie/", "Experimental Religion", "Douglas Gebbie") +
-      row("/essay/murray/", "Psalmody", "The Minority Report of John Murray and William Young") +
+      row("/essay/murray/", "Psalmody", "The Minority Report of John Murray and William Young")) +
       '</div><h2>This app</h2><div class="std-list">' +
       row("/about/", "About", "Sources, credits and permissions") +
       row("/privacy/", "Privacy", "Nothing personal is collected") +
@@ -1750,7 +1750,7 @@
       "<p>This site sets the documents of the Westminster Assembly side by side under each head of doctrine. Use the toggle on the Harmony page to read the Confession of Faith alone, the Confession with the Larger and Shorter Catechisms, or all of the Standards together, which adds the Form of Presbyterial Church Government, the Directory for the Publick Worship of God, the Directory for Family Worship, and the Sum of Saving Knowledge.</p>" +
       "<p>The footnote numbers in the Confession and Catechisms open their Scripture proofs. Every reference is linked through Logos Reftagger to the King James Version: hover a reference to read the passage.</p>" +
       "<p>Each head of doctrine also points to psalms from the Scottish metrical Psalter of 1650 that sing the same truth. The whole Psalter can be read on its own under <a href=\"/psalter\">Psalter</a>. Each psalm can be shown set to music, with its words under the notes, using the <a href=\"https://alpha.psalterapp.com/\" rel=\"noopener\">Integrated Psalter App</a> by Jonathan Levi, used with permission.</p>" +
-      "<h2>Further reading</h2><p><a href=\"/essay/gebbie\">Experimental Religion</a> reproduces an essay by Douglas Gebbie, and <a href=\"/essay/murray\">Psalmody</a> reproduces the Minority Report of John Murray and William Young to the Fourteenth General Assembly of the Orthodox Presbyterian Church (1947). Both appear with permission.</p>" +
+      (IN_APP ? "" : "<h2>Further reading</h2><p><a href=\"/essay/gebbie\">Experimental Religion</a> reproduces an essay by Douglas Gebbie, and <a href=\"/essay/murray\">Psalmody</a> reproduces the Minority Report of John Murray and William Young to the Fourteenth General Assembly of the Orthodox Presbyterian Church (1947). Both appear with permission.</p>") +
       "<h2>For the Church</h2>" + PRC_NOTE + "</div>";
   }
   function renderNotFound() { app.innerHTML = '<div class="prose"><h1>Not found</h1><p><a href="/">Return home</a></p></div>'; }

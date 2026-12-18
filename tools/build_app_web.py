@@ -65,6 +65,9 @@ def main():
     for sub in ["css", "js", "data", "music", "img"]:
         shutil.copytree(os.path.join(DOCS, sub), os.path.join(OUT, sub))
     shutil.copy(os.path.join(DOCS, "version.json"), OUT)
+    # The essays are on the website only, not in the app.
+    for name in ("gebbie.json", "murray-minority-report.json"):
+        os.remove(os.path.join(OUT, "data", name))
     shutil.copytree(os.path.join(VENDOR, "fonts"), os.path.join(OUT, "fonts"))
     shutil.copytree(os.path.join(VENDOR, "sound"), os.path.join(OUT, "sound"))
     with open(os.path.join(DOCS, "index.html"), encoding="utf-8") as f:

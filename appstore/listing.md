@@ -79,7 +79,7 @@ Choose "Data Not Collected". Progress, saved tunes and settings stay on the devi
 
 This app contains the Westminster Standards (public domain, 1640s), the 1650 Scottish Metrical Psalter (public domain), and King James Version proof texts (public domain). All content is bundled in the app and works offline.
 
-The psalm-and-tune music integration is used with written permission from its author, Jonathan Levi (Integrated Psalter App). The essays by Douglas Gebbie and the minority report material are used with written permission from their authors and the Orthodox Presbyterian Church. Copies of these permissions can be provided on request.
+The psalm-and-tune music integration is used with written permission from its author, Jonathan Levi (Integrated Psalter App). A copy of this permission can be provided on request.
 
 Features to try:
 1. Psalter tab: tap Tune, choose Crimond, then Play. Turn the device sideways for full-screen music.
