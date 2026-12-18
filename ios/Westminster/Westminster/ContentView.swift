@@ -57,8 +57,14 @@ struct WebTab: View {
                                 Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
                             }
                             .tint(.white)
+                        } else {
+                            // The abbey logo, where the Back button goes on inner pages
+                            Image("Abbey").resizable().scaledToFit()
+                                .frame(width: 30, height: 30)
+                                .accessibilityLabel("The Westminster Standards")
                         }
                     }
+                    .withoutGlass()
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showSettings = true } label: { Image(systemName: "textformat.size") }
                             .tint(.white)
@@ -86,5 +92,12 @@ struct SettingsSheet: View {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
         }
+    }
+}
+
+extension ToolbarContent {
+    /// On iOS 26 and later, stops the bar drawing a glass bubble behind this item.
+    @ToolbarContentBuilder func withoutGlass() -> some ToolbarContent {
+        if #available(iOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
     }
 }
