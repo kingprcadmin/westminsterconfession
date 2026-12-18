@@ -97,3 +97,9 @@ Upload in this order from the screenshots folder (catechesis first, as it is wha
 4. 4-music.png — the psalm with its tune
 5. 5-standards.png — the Standards
 6. 6-confession.png — the Confession of Faith
+
+## iPad screenshots (13-inch, 2064 × 2752)
+
+In appstore/screenshots-ipad, in this order: 1-progress, 2-practice, 3-psalm, 4-music, 5-standards, 6-confession.
+The app runs on iPad from build 4: a centred reading column, a little larger text, and a Full screen button for the music
+(turning an iPad does not change full screen).

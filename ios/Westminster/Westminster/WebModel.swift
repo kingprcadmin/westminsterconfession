@@ -9,11 +9,18 @@ final class WebModel: NSObject, ObservableObject {
     @Published var title = ""
     @Published var canGoBack = false
     @Published var isFullscreen = false
+    /// The page hides the tab bar while reading down a page (iPhone only).
+    @Published var tabsHidden = false
     var onTheme: ((String) -> Void)?
 
     let webView: WKWebView
     private let startURL: URL
     private var watchers: [NSKeyValueObservation] = []
+
+    /// The window's real orientation, reported by the scene; the page uses it to decide on full screen.
+    static var isLandscape: Bool?
+    static let orientationChanged = Notification.Name("WestminsterOrientationChanged")
+    private var orientObserver: NSObjectProtocol?
 
     private static let pool = WKProcessPool()
     private static let scheme = LocalScheme()
@@ -52,7 +59,16 @@ final class WebModel: NSObject, ObservableObject {
                 Task { @MainActor in self?.canGoBack = back }
             }
         ]
+        orientObserver = NotificationCenter.default.addObserver(forName: WebModel.orientationChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sendOrientation() }
+        }
         webView.load(URLRequest(url: startURL))
+    }
+
+    func sendOrientation() {
+        guard let land = WebModel.isLandscape else { return }
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        webView.evaluateJavaScript("window.__orient && window.__orient(\(land), \(pad))")
     }
 
     func goBack() { if webView.canGoBack { webView.goBack() } }
@@ -78,6 +94,10 @@ final class WebModel: NSObject, ObservableObject {
             // so the orientation is not locked here.
             withAnimation { isFullscreen = on }
             UIApplication.shared.isIdleTimerDisabled = on
+        case "tabs":
+            let show = (msg["show"] as? Bool) ?? true
+            guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+            withAnimation(.easeInOut(duration: 0.25)) { tabsHidden = !show }
         case "print":
             let printer = UIPrintInteractionController.shared
             let info = UIPrintInfo(dictionary: nil)
@@ -124,6 +144,7 @@ extension WebModel: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         readTheme()
+        sendOrientation()
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }

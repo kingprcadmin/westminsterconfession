@@ -813,7 +813,7 @@ html.in-app.fixed-size { font-size: 100%; }
 /* The integrated view: no box and no line above the music */
 .in-app .pv .music-panel, .in-app .pv.music-on .music-panel { background: none; border: 0; border-radius: 0; padding: .3rem 0 0; margin: 0; }
 .in-app .pv .score { margin: 0; }
-.in-app .pv .music-tools .m-full { display: none; }
+html.in-app:not(.ipad) .pv .music-tools .m-full { display: none; }
 /* The selector row: same size at every text size, labels always whole, wrapping to a second row if needed */
 .pv-bar { background: var(--paper); flex-wrap: wrap; }
 .pv-bar .pv-chip { flex: 0 0 auto; max-width: 100%; font-size: 14px; }
@@ -832,3 +832,25 @@ html.in-app.fixed-size { font-size: 100%; }
 .in-app .pv .pv-pane { margin-bottom: .6rem; }
 .in-app .pv .pv-bar + .pv-pane, .in-app .pv .pv-pane + .pv-pane { margin-top: .35rem; }
 .in-app .pv .stanzas, .in-app .pv .music-panel { margin-top: .6rem; }
+
+/* iPad: a centred reading column, and everything a size larger, as a book is held further away than a phone */
+html.in-app.ipad, html.in-app.ipad.fixed-size { font-size: 118.75%; }
+html.in-app.ipad[data-size="s"] { font-size: 112.5%; }
+html.in-app.ipad[data-size="l"] { font-size: 131.25%; }
+html.in-app.ipad[data-size="xl"] { font-size: 150%; }
+html.in-app.ipad[data-size="xxl"] { font-size: 175%; }
+html.in-app.ipad[data-size="xxxl"] { font-size: 200%; }
+html.in-app.ipad.fixed-size { font-size: 118.75%; }
+.in-app.ipad main { max-width: 46rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+.in-app.ipad main:has(.pv) { max-width: 52rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+.in-app.ipad .pv .pv-bar { margin: 0 -1.5rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+.in-app.ipad[data-view="harmony"] main { max-width: 84rem; }
+.in-app.ipad .pv-bar .pv-chip, .in-app.ipad .music-tools button { font-size: 16px; }
+.in-app.ipad .pv .stanzas { font-size: calc(1.5rem * var(--ts)); width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+/* The documents in the iPad's reading column: one column (the contents list is hidden in the app) */
+.in-app.ipad .doc-layout, .in-app.ipad .psalter-layout { display: block; }
+.in-app.ipad .doc-body { max-width: none; }
+/* A page wider than tall that is not already full screen (an unfolded iPhone Duo) keeps the Full screen button */
+@media (orientation: landscape) { html.in-app:not(.ipad) body:not(.music-full) .pv .music-tools .m-full { display: inline-block; } }
+/* The unfolded Duo: the psalm centred on the wide page, as on iPad */
+@media (orientation: landscape) { html.in-app:not(.ipad) .pv .stanzas { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; } }

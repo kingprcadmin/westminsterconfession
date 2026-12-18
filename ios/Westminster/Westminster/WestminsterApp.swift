@@ -53,6 +53,37 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = MainHost(rootView: ContentView())
         window.makeKeyAndVisible()
         self.window = window
+        report(windowScene)
+    }
+
+    // Tell the pages when the window really turns. Opening an iPhone Duo changes the shape of the
+    // screen but not its orientation, so it does not count as turning sideways.
+    func windowScene(_ windowScene: UIWindowScene, didUpdate previousCoordinateSpace: UICoordinateSpace,
+                     interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation,
+                     traitCollection previousTraitCollection: UITraitCollection) {
+        report(windowScene)
+    }
+
+    // How the phone itself is held. Unfolding an iPhone Duo gives a wide screen while the phone is still
+    // held upright, so a wide window alone does not count as sideways.
+    private var heldSideways: Bool?
+    private var orientationWatch: NSObjectProtocol?
+
+    private func report(_ scene: UIWindowScene) {
+        if orientationWatch == nil {
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+            orientationWatch = NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self, weak scene] _ in
+                MainActor.assumeIsolated { if let scene { self?.report(scene) } }
+            }
+        }
+        let device = UIDevice.current.orientation
+        if device.isValidInterfaceOrientation { heldSideways = device.isLandscape }
+        else if heldSideways == nil { heldSideways = scene.interfaceOrientation.isLandscape && scene.coordinateSpace.bounds.width < 1000 }
+        let size = scene.coordinateSpace.bounds.size
+        let land = (heldSideways ?? false) && size.width > size.height
+        guard WebModel.isLandscape != land else { return }
+        WebModel.isLandscape = land
+        NotificationCenter.default.post(name: WebModel.orientationChanged, object: nil)
     }
 }
 

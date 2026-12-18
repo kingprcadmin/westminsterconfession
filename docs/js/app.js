@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "59"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "67"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -58,7 +58,35 @@
   // ---------- The iPhone app ----------
   // The app shows these pages inside its own tabs and passes a few requests (print, share, full screen) to iOS.
   var IN_APP = document.documentElement.classList.contains("in-app");
+  // An iPad shows the desktop-style browser name with a touch screen; mark it before the first page is drawn.
+  if (IN_APP && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) document.documentElement.classList.add("ipad");
   function native(msg) { try { window.webkit.messageHandlers.app.postMessage(msg); return true; } catch (e) { return false; } }
+  // On an iPhone the tab bar (Psalter, Catechesis, Standards) slides away while reading down the page and
+  // comes back on scrolling up; a tap on the words (not on a link or button) shows or hides it too.
+  var tabsShown = true, tabsAt = 0, lastScrollY = 0;
+  function showTabs(on) {
+    if (on === tabsShown || document.documentElement.classList.contains("ipad")) return;
+    tabsShown = on; tabsAt = Date.now();
+    native({ type: "tabs", show: on });
+  }
+  if (IN_APP) {
+    window.addEventListener("scroll", function () {
+      var y = window.scrollY, dy = y - lastScrollY;
+      if (Date.now() - tabsAt < 450) { lastScrollY = y; return; }
+      if (y < 40) showTabs(true);
+      else if (dy > 14) showTabs(false);
+      else if (dy < -14) showTabs(true);
+      else return;
+      lastScrollY = y;
+    }, { passive: true });
+    document.addEventListener("click", function (e) {
+      if (document.body.classList.contains("music-full")) return;
+      if (e.target.closest("a, button, input, select, textarea, label, summary, details > *:first-child, [role=button], [onclick], .pv-pane, .mem-grid")) return;
+      var sel = window.getSelection && String(window.getSelection());
+      if (sel) return;
+      showTabs(!tabsShown);
+    });
+  }
 
   // ---------- Utilities ----------
   var app = document.getElementById("app");
@@ -639,13 +667,25 @@
   var MUSIC_CREDIT = 'Psalm and Tune Integration from the <a href="https://alpha.psalterapp.com/" rel="noopener">Integrated Psalter App</a> by Jonathan Levi. Used with Permission.';
   var musicLib = null, musicFiles = {}, player = null, keepMusic = false;
   // In the app, redraw an open tune to fit when the phone turns.
-  var fitTimer = null, lastLand = window.innerWidth > window.innerHeight;
+  // The app tells the page the phone's real orientation (window.__orient), so an iPhone Duo opening up
+  // (a wide screen held upright) is not taken for a turn sideways. On an iPad, where landscape is ordinary,
+  // turning never changes full screen; a Full screen button is shown instead.
+  var nativeLand = null, IS_PAD = document.documentElement.classList.contains("ipad");
+  function isLand() { return nativeLand !== null ? nativeLand : window.innerWidth > window.innerHeight; }
+  var fitTimer = null, lastLand = isLand();
+  window.__orient = function (land, pad) {
+    IS_PAD = !!pad;
+    document.documentElement.classList.toggle("ipad", IS_PAD);
+    nativeLand = !!land;
+    followRotation();
+  };
   // In the app, turning the phone sideways shows the open tune full screen; turning it upright again returns.
   // Only a change of orientation counts, so the bars hiding or showing does not toggle it again.
   function followRotation() {
-    var land = window.innerWidth > window.innerHeight;
+    var land = isLand();
     if (land === lastLand) return;
     lastLand = land;
+    if (IS_PAD) return;
     if (land) {
       var p = app.querySelector(".pv .music-panel:not([hidden])");
       if (p && p.redraw && !fullPanel) enterFull(p);
@@ -1788,6 +1828,8 @@
     lastView = key;
     // In the app the psalm pages and settings keep their controls one size; only the words grow (see site.css).
     document.documentElement.classList.toggle("fixed-size", IN_APP && (view === "psalter" || view === "settings"));
+    document.documentElement.setAttribute("data-view", view || "home");
+    if (IN_APP) { showTabs(true); lastScrollY = 0; }
     if (view === "harmony") {
       if (same && app.querySelector(".harmony")) { if (p[1]) scrollToId(p[1]); return; }
       return renderHarmony(p[1]).catch(fail);

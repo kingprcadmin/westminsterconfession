@@ -45,6 +45,7 @@ struct WebTab: View {
         NavigationStack {
             WebView(model: model)
                 .ignoresSafeArea(.container, edges: model.isFullscreen ? .all : .bottom)
+                .background(Color("Paper").ignoresSafeArea())
                 .navigationTitle(model.canGoBack ? model.title : rootTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(Color("Oxblood"), for: .navigationBar)
@@ -85,7 +86,7 @@ struct WebTab: View {
                     .withoutGlass()
                 }
                 .toolbar(model.isFullscreen ? .hidden : .visible, for: .navigationBar)
-                .toolbar(model.isFullscreen ? .hidden : .visible, for: .tabBar)
+                .toolbar(model.isFullscreen || model.tabsHidden ? .hidden : .visible, for: .tabBar)
                 .statusBarHidden(model.isFullscreen)
         }
     }
