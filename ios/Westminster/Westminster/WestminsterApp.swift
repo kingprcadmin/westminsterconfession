@@ -9,6 +9,19 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Let the psalm tunes play even when the ring/silent switch is on silent.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        // Tab labels in the same serif as the titles.
+        if let serif = UIFont(name: "HoeflerText-Regular", size: 12) {
+            UITabBarItem.appearance().setTitleTextAttributes([.font: serif], for: .normal)
+            UITabBarItem.appearance().setTitleTextAttributes([.font: serif], for: .selected)
+            let tabs = UITabBarAppearance()
+            tabs.configureWithDefaultBackground()
+            for layout in [tabs.stackedLayoutAppearance, tabs.inlineLayoutAppearance, tabs.compactInlineLayoutAppearance] {
+                layout.normal.titleTextAttributes = [.font: serif]
+                layout.selected.titleTextAttributes = [.font: serif]
+            }
+            UITabBar.appearance().standardAppearance = tabs
+            UITabBar.appearance().scrollEdgeAppearance = tabs
+        }
         return true
     }
 

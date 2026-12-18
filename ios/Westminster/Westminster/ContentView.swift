@@ -51,6 +51,13 @@ struct WebTab: View {
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarColorScheme(.dark, for: .navigationBar)
                 .toolbar {
+                    // The page title in a Garamond-style serif, like the website
+                    ToolbarItem(placement: .principal) {
+                        Text(model.canGoBack ? model.title : rootTitle)
+                            .font(.custom("HoeflerText-Regular", size: 22))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                    }
                     ToolbarItem(placement: .topBarLeading) {
                         if model.canGoBack {
                             Button { model.goBack() } label: {
@@ -66,10 +73,16 @@ struct WebTab: View {
                     }
                     .withoutGlass()
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { showSettings = true } label: { Image(systemName: "textformat.size") }
-                            .tint(.white)
-                            .accessibilityLabel("Settings")
+                        // Text size and theme: a gold serif "Aa", in the same gold as the logo
+                        Button { showSettings = true } label: {
+                            Text("Aa")
+                                .font(.custom("HoeflerText-Regular", size: 23))
+                                .foregroundStyle(Color.gold)
+                                .frame(width: 36, height: 30)
+                        }
+                        .accessibilityLabel("Settings")
                     }
+                    .withoutGlass()
                 }
                 .toolbar(model.isFullscreen ? .hidden : .visible, for: .navigationBar)
                 .toolbar(model.isFullscreen ? .hidden : .visible, for: .tabBar)
@@ -100,4 +113,9 @@ extension ToolbarContent {
     @ToolbarContentBuilder func withoutGlass() -> some ToolbarContent {
         if #available(iOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
     }
+}
+
+extension Color {
+    /// The gold of the logo outline (#d4b26a).
+    static let gold = Color(red: 0xd4 / 255, green: 0xb2 / 255, blue: 0x6a / 255)
 }
