@@ -1,4 +1,4 @@
-# App Store listing — Westminster Standards
+# App Store listing — Glorify & Enjoy
 
 Copy each field into App Store Connect. Character limits are Apple's.
 
@@ -6,8 +6,8 @@ Copy each field into App Store Connect. Character limits are Apple's.
 
 | Field | Value |
 |---|---|
-| Name (30) | Westminster Standards |
-| Subtitle (30) | Psalter & Catechism |
+| Name (30) | Glorify & Enjoy |
+| Subtitle (30) | Scottish Psalter & Westminster |
 | Bundle ID | com.confessionalpresbyterian.westminster |
 | SKU | westminster-standards-ios |
 | Primary category | Reference |
