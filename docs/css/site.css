@@ -141,7 +141,7 @@ sup.fn button:hover, sup.fn button[aria-expanded="true"] { color: var(--navy); b
 /* Related (other standards) */
 .related { border-top: 1px solid var(--rule); padding: .9rem 1.1rem 1.1rem; background: #fdfaf3; }
 .related-label { font-family: var(--sans); font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 .6rem; }
-.rel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .7rem; }
+.rel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .7rem; }
 details.rel { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); }
 details.rel > summary { list-style: none; cursor: pointer; padding: .6rem .8rem; display: flex; flex-direction: column; gap: .1rem; }
 details.rel > summary::-webkit-details-marker { display: none; }
@@ -471,7 +471,7 @@ button.btn:disabled { opacity: .6; cursor: default; }
 .memory .lede { margin-bottom: 1.4rem; }
 .k2 { color: #2f6b45; } .k1 { color: #a0661a; } .k0 { color: var(--ink-3); }
 html[data-theme="dark"] .k2 { color: #8fd0a3; } html[data-theme="dark"] .k1 { color: #e2b062; }
-.mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; margin-bottom: 1.6rem; }
+.mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1rem; margin-bottom: 1.6rem; }
 .mem-card { background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .9rem 1.1rem 1.1rem; }
 .mem-card-top { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
 .mem-card-top h2 { font-size: 1.35rem; font-weight: 500; margin: 0; flex: 1; color: var(--accent); }
@@ -509,7 +509,7 @@ html[data-theme="dark"] .k2 { color: #8fd0a3; } html[data-theme="dark"] .k1 { co
 .mem-q .seg button { padding: .3rem .6rem; }
 .mem-q.s2 .seg button.on { background: #2f6b45; } .mem-q.s1 .seg button.on { background: #b07a22; }
 .mem-none { color: var(--ink-3); font-style: italic; padding: 1rem 0; }
-.mem-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin-top: 1rem; }
+.mem-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .8rem; margin-top: 1rem; }
 .mem-choices > button, .mem-range { text-align: left; background: var(--card); border: 1px solid var(--rule); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .9rem 1rem; cursor: pointer; display: flex; flex-direction: column; gap: .3rem; color: var(--ink); }
 .mem-choices > button:hover:not(:disabled) { border-top-color: var(--accent); }
 .mem-choices > button:disabled { opacity: .45; cursor: default; }
@@ -826,3 +826,9 @@ html.in-app.fixed-size { font-size: 100%; }
 .seg.seg-many button { white-space: normal; min-width: 0; line-height: 1.2; }
 /* A psalm line too long for the screen at large sizes continues indented beneath itself */
 .in-app .pv .stanza .lines span { padding-left: .9em; text-indent: -.9em; }
+/* The psalm page's selector row stays at the top while the psalm scrolls (its choices scroll beneath it) */
+.in-app .pv .pv-ctl { display: contents; }
+.in-app .pv .pv-bar { position: sticky; top: 0; z-index: 6; margin: 0 -14px; padding: .4rem 14px; background: var(--paper); }
+.in-app .pv .pv-pane { margin-bottom: .6rem; }
+.in-app .pv .pv-bar + .pv-pane, .in-app .pv .pv-pane + .pv-pane { margin-top: .35rem; }
+.in-app .pv .stanzas, .in-app .pv .music-panel { margin-top: .6rem; }

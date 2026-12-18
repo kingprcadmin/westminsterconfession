@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "56"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "58"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -730,6 +730,11 @@
             if (x) panes.forEach(function (o) { if (o !== p) o.open = false; });
             p.hidden = !x; if (chip) chip.classList.toggle("on", !!x);
             p.dispatchEvent(new Event("toggle"));
+            // The row stays pinned while the psalm scrolls; bring an opened choice into view just beneath it.
+            if (x) requestAnimationFrame(function () {
+              var bar = ctl.querySelector(".pv-bar"), t = p.getBoundingClientRect().top - bar.getBoundingClientRect().bottom - 6;
+              if (t < 0 || t > window.innerHeight / 2) window.scrollBy(0, t);
+            });
           }
         });
         if (chip) chip.addEventListener("click", function () { p.open = !p.open; });

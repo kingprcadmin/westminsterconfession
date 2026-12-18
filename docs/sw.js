@@ -1,5 +1,5 @@
 // Keeps the site and all its texts on the device so it works without a connection.
-var V = "56";
+var V = "58";
 var CACHE = "wh-" + V;
 // Fonts and the organ notes for the psalm tunes come from other sites; they never change, so they are kept across versions.
 var EXT = "wh-ext";

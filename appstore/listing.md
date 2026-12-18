@@ -1,4 +1,4 @@
-# App Store listing — Glorify & Enjoy
+# App Store listing — Glorify & Enjoy: Westminster
 
 Copy each field into App Store Connect. Character limits are Apple's.
 
@@ -6,10 +6,11 @@ Copy each field into App Store Connect. Character limits are Apple's.
 
 | Field | Value |
 |---|---|
-| Name (30) | Glorify & Enjoy |
-| Subtitle (30) | Scottish Psalter & Westminster |
+| Name (30) | Glorify & Enjoy: Westminster |
+| Subtitle (30) | Standards & Scottish Psalter |
 | Bundle ID | com.confessionalpresbyterian.westminster |
 | SKU | westminster-standards-ios |
+| Name under the icon | Westminster |
 | Primary category | Reference |
 | Secondary category | Books |
 | Price | Free |
@@ -20,27 +21,31 @@ Copy each field into App Store Connect. Character limits are Apple's.
 
 ## Promotional text (170)
 
-Sing the 1650 Scottish Psalter with its tunes, learn the Shorter Catechism as a family, and read the Westminster Standards with their proofs — all offline.
+Learn the catechism by heart as a family and see everyone's progress at a glance, with the 1650 Scottish Psalter, its tunes, and the whole Westminster Standards.
 
 ## Description (4000)
 
-The Westminster Standards, the 1650 Scottish Metrical Psalter and family catechism practice, together in one app that works without an internet connection.
+More than a book to read: Glorify & Enjoy helps your family learn the Westminster catechisms by heart, and keeps track of how far each person has come.
+
+Add each member of your family, practise one question at a time, and mark each answer as "working" or "memorized". Every person's progress is shown question by question, so you can see at a glance who knows what, and pick up exactly where you left off. Alongside the catechisms you have the 1650 Scottish Psalter with its tunes and the complete Westminster Standards, all in one app that works without an internet connection.
+
+CATECHESIS AND PROGRESS
+• Learn the Shorter Catechism, the Larger Catechism and the Psalms by heart
+• Add each member of the family and track everyone's progress, question by question
+• See at a glance what is memorized, what is in progress and what is still to learn
+• Practise one question at a time, starting wherever you like
+• Back up your family's progress and move it to another phone
 
 PSALTER
 • All 150 psalms of the 1650 Scottish Psalter
 • Choose the verses you want to sing, then choose a tune
 • Music for each psalm with recommended tunes, plus every other tune in the metre
-• Play the tune to learn it, or turn the phone sideways for full-screen music
+• Play the tune to learn it; turn the phone sideways for full-screen music
+• Make the words or the music larger for easy reading
 • Print the music for church or family worship
 • Save your favourite tune and verses for each psalm
 
-CATECHESIS
-• Learn the Shorter Catechism, the Larger Catechism and the Psalms by heart
-• Add each member of the family and track everyone's progress
-• See at a glance what is memorized, what is in progress and what is still to learn
-• Practise one question at a time, starting wherever you like
-
-THE STANDARDS
+THE WESTMINSTER STANDARDS
 • The Westminster Confession of Faith, with the 1648 proof texts
 • The Larger and Shorter Catechisms
 • The Form of Presbyterial Church Government
@@ -56,7 +61,7 @@ Psalm and tune integration from the Integrated Psalter App by Jonathan Levi, use
 
 ## Keywords (100)
 
-presbyterian,reformed,confession,catechism,psalms,psalter,metrical,scottish,calvinist,worship,hymn
+presbyterian,reformed,confession,catechism,psalms,metrical,calvinist,memorize,family,worship,shorter
 
 ## What's New (version 1.0)
 
@@ -77,18 +82,18 @@ This app contains the Westminster Standards (public domain, 1640s), the 1650 Sco
 The psalm-and-tune music integration is used with written permission from its author, Jonathan Levi (Integrated Psalter App). The essays by Douglas Gebbie and the minority report material are used with written permission from their authors and the Orthodox Presbyterian Church. Copies of these permissions can be provided on request.
 
 Features to try:
-1. Psalter tab: tap Tune, choose Crimond, then Play. Tap Full screen and turn the device sideways.
-2. Catechesis tab: add a name, tap Practise, choose question 1, show the answer and mark it.
+1. Psalter tab: tap Tune, choose Crimond, then Play. Turn the device sideways for full-screen music.
+2. Catechesis tab: add a name, tap Practise, choose question 1, show the answer and mark it. The family page then shows that person's progress.
 3. Standards tab: open the Confession of Faith and change chapters, or open a Directory and use the search box.
 
 No login is required.
 
-## Screenshots (6.9-inch iPhone, 1320 × 2868)
+## Screenshots (iPhone 6.3-inch, 1206 × 2622)
 
-Upload in this order from the screenshots folder:
-1. 1-psalm.png — a psalm's words
-2. 2-music.png — the psalm with its tune
-3. 3-progress.png — catechism progress
-4. 4-practice.png — practising a question
+Upload in this order from the screenshots folder (catechesis first, as it is what sets the app apart):
+1. 1-progress.png — the family's catechism progress
+2. 2-practice.png — practising a question
+3. 3-psalm.png — a psalm's words
+4. 4-music.png — the psalm with its tune
 5. 5-standards.png — the Standards
 6. 6-confession.png — the Confession of Faith
