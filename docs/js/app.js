@@ -1,7 +1,7 @@
 /* A Harmony of the Westminster Standards — single-page app (no build step). */
 (function () {
   "use strict";
-  var DATA_VERSION = "51"; // bump when data files change, so returning visitors get fresh copies
+  var DATA_VERSION = "56"; // bump when data files change, so returning visitors get fresh copies
 
   // ---------- Document registry ----------
   var DOCS = {
@@ -639,12 +639,28 @@
   var MUSIC_CREDIT = 'Psalm and Tune Integration from the <a href="https://alpha.psalterapp.com/" rel="noopener">Integrated Psalter App</a> by Jonathan Levi. Used with Permission.';
   var musicLib = null, musicFiles = {}, player = null, keepMusic = false;
   // In the app, redraw an open tune to fit when the phone turns.
-  var fitTimer = null;
+  var fitTimer = null, lastLand = window.innerWidth > window.innerHeight;
+  // In the app, turning the phone sideways shows the open tune full screen; turning it upright again returns.
+  // Only a change of orientation counts, so the bars hiding or showing does not toggle it again.
+  function followRotation() {
+    var land = window.innerWidth > window.innerHeight;
+    if (land === lastLand) return;
+    lastLand = land;
+    if (land) {
+      var p = app.querySelector(".pv .music-panel:not([hidden])");
+      if (p && p.redraw && !fullPanel) enterFull(p);
+    } else if (fullPanel) exitFull();
+  }
   window.addEventListener("resize", function () {
     if (!IN_APP) return;
     clearTimeout(fitTimer);
     fitTimer = setTimeout(function () {
-      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { p.fullTuned = false; layoutFit(p); });
+      followRotation();
+      app.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) {
+        p.fullTuned = false;
+        if (p.wrapK && !fullPanel && p.redraw && Math.abs((p.drawnFor || 0) - p.querySelector(".score").clientWidth) > 8) p.redraw();
+        else layoutFit(p);
+      });
     }, 250);
   });
   function musicEngine() {
@@ -896,7 +912,7 @@
     document.body.classList.add("music-full");
     host.scrollTop = 0;
     var root = document.documentElement;
-    if (IN_APP) { panel.block = 0; panel.fullTuned = false; native({ type: "fullscreen", on: true }); setTimeout(function () { layoutFit(panel); }, 450); return; }
+    if (IN_APP) { panel.block = 0; panel.fullTuned = false; native({ type: "fullscreen", on: true }); setTimeout(function () { if (fullPanel === panel) panel.redraw(); }, 450); return; }
     // Real full screen and a landscape lock where the browser allows it (Android, iPad, desktop).
     // iPhone Safari allows neither, so CSS turns the music sideways while the phone is upright.
     var fs = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -924,8 +940,9 @@
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
     setTimeout(function () {
-      if (IN_APP && panel.fullStaff) { panel.fullStaff = null; panel.redraw(); }
-      else if (IN_APP) layoutFit(panel); else if (panel.redraw) panel.redraw();
+      // Draw it again at the chosen music size for the upright screen.
+      if (IN_APP) panel.fullStaff = null;
+      if (panel.redraw) panel.redraw();
       var top = host.getBoundingClientRect().top + window.scrollY - (document.querySelector(".masthead") || { offsetHeight: 0 }).offsetHeight - 12;
       window.scrollTo(0, top);
     }, 120);
@@ -1101,7 +1118,15 @@
         // The tune's own lines: two for a common-metre tune, four for a double one.
         var ph = systemBreaks(tune);
         if (!ph.length) ph = phraseBreaks(tune, 99).filter(function (b, i) { return i % 2 === 1; });
-        out = draw({ staffWidth: (document.body.classList.contains("music-full") && panel.fullStaff) || 600, abcjsRender: { lineBreaks: [ph] } });
+        var full = document.body.classList.contains("music-full"), k = MUSIC_SCALE[store.get("musicSize", "m")];
+        panel.wrapK = !full && k ? k : null;
+        if (panel.wrapK) {
+          // Bigger music: draw it on a narrower staff, so it wraps onto more lines (even mid-phrase),
+          // then show that staff across the whole width of the screen.
+          var room = Math.max(240, box.clientWidth - 4);
+          panel.drawnFor = box.clientWidth;
+          out = draw({ staffWidth: Math.round(room / k) - 30, abcjsRender: { wrap: { minSpacing: 0.9, maxSpacing: 1.8 } } });
+        } else out = draw({ staffWidth: (full && panel.fullStaff) || 600, abcjsRender: { lineBreaks: [ph] } });
         box.classList.add("fit");
       } else {
         box.classList.remove("fit");
@@ -1137,7 +1162,7 @@
     var full = document.body.classList.contains("music-full"), room = fitRoom(panel, box);
     svg.setAttribute("viewBox", "0 0 " + S.w + " " + S.h);
     svg.removeAttribute("preserveAspectRatio"); svg.style.height = "";
-    svg.style.width = Math.floor(S.w * Math.min(room.w / S.w, 1.15)) + "px";
+    svg.style.width = Math.floor(panel.wrapK && !full ? room.w : S.w * Math.min(room.w / S.w, 1.15)) + "px";
     if (!panel.bands) panel.bands = scoreBands(svg, S);
     // Full screen shows two lines at a time: a common-metre tune whole, a double tune in two halves.
     var bands = panel.bands, n = Math.ceil(bands.length / 2), nav = panel.querySelector(".m-blocks");
@@ -1369,7 +1394,10 @@
   }
 
   // ---------- Settings: text size, theme, offline copy ----------
-  var SIZES = [["s", "Small"], ["m", "Standard"], ["l", "Large"], ["xl", "Larger"]];
+  var SIZES = [["s", "Small"], ["m", "Standard"], ["l", "Large"], ["xl", "Larger"], ["xxl", "Largest"], ["xxxl", "Huge"]];
+  // Music size in the app: how many screen pixels each unit of the score gets ("m" fits the tune's own lines to the width).
+  var MUSIC_SIZES = [["m", "Standard"], ["l", "Large"], ["xl", "Larger"], ["xxl", "Largest"], ["xxxl", "Huge"]];
+  var MUSIC_SCALE = { l: 0.74, xl: 0.85, xxl: 0.98, xxxl: 1.12 };
   var THEMES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match this device"]];
   var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   function applyLook() {
@@ -1381,7 +1409,7 @@
     document.querySelectorAll(".music-panel:not([hidden])").forEach(function (p) { if (p.redraw) p.redraw(); });
   }
   if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener("change", applyLook);
-  window.addEventListener("storage", function (e) { if (/^wh\.(theme|textSize)$/.test(e.key || "")) applyLook(); });
+  window.addEventListener("storage", function (e) { if (/^wh\.(theme|textSize|musicSize)$/.test(e.key || "")) applyLook(); });
   window.__applyLook = applyLook;
   applyLook();
 
@@ -1435,7 +1463,7 @@
   }
 
   function segmented(name, options, current) {
-    return '<div class="seg" role="radiogroup">' + options.map(function (o) {
+    return '<div class="seg' + (options.length > 4 ? " seg-many" : "") + '" role="radiogroup">' + options.map(function (o) {
       return '<button type="button" role="radio" aria-checked="' + (o[0] === current) + '" data-' + name + '="' + o[0] + '"' + (o[0] === current ? ' class="on"' : "") + ">" + esc(o[1]) + "</button>";
     }).join("") + "</div>";
   }
@@ -1445,7 +1473,10 @@
     app.innerHTML = '<div class="prose settings"><p class="eyebrow">Settings</p><h1>Settings</h1>' +
       '<p class="lede">These choices are kept on this device.</p>' +
       '<section class="set-card"><h2>Text size</h2>' + segmented("size", SIZES, store.get("textSize", "m")) +
-      '<p class="set-sample">Man\'s chief end is to glorify God, and to enjoy him forever.</p></section>' +
+      '<p class="set-sample">Man\'s chief end is to glorify God, and to enjoy him forever.</p>' +
+      (IN_APP ? '<p class="set-note">On a psalm page this sizes the words of the psalm; the buttons stay the same.</p>' : "") + "</section>" +
+      (IN_APP ? '<section class="set-card"><h2>Music size</h2>' + segmented("msize", MUSIC_SIZES, store.get("musicSize", "m")) +
+        '<p class="set-note">Makes the notes and the words under them bigger. Larger sizes put the tune on more lines.</p></section>' : "") +
       '<section class="set-card"><h2>Appearance</h2>' + segmented("theme", THEMES, store.get("theme", "light")) +
       '<p class="set-note">Dark is easier on the eyes for evening worship. “Match this device” follows your phone or computer.</p></section>' +
       (IN_APP ? '<p class="set-note">Everything in this app works without a connection.</p></div>' : '<section class="set-card"><h2>Use without a connection</h2>' +
@@ -1455,6 +1486,9 @@
       '<button type="button" class="btn off-save">' + (saved ? "Check the offline copy" : "Save everything to this device") + "</button></section></div>");
     app.querySelectorAll("[data-size]").forEach(function (b) {
       b.addEventListener("click", function () { store.set("textSize", b.getAttribute("data-size")); applyLook(); renderSettings(); });
+    });
+    app.querySelectorAll("[data-msize]").forEach(function (b) {
+      b.addEventListener("click", function () { store.set("musicSize", b.getAttribute("data-msize")); applyLook(); renderSettings(); });
     });
     app.querySelectorAll("[data-theme]").forEach(function (b) {
       b.addEventListener("click", function () { store.set("theme", b.getAttribute("data-theme")); applyLook(); renderSettings(); });
@@ -1747,6 +1781,8 @@
     var key = view + "/" + (p[1] || "");
     var same = key === lastView;
     lastView = key;
+    // In the app the psalm pages and settings keep their controls one size; only the words grow (see site.css).
+    document.documentElement.classList.toggle("fixed-size", IN_APP && (view === "psalter" || view === "settings"));
     if (view === "harmony") {
       if (same && app.querySelector(".harmony")) { if (p[1]) scrollToId(p[1]); return; }
       return renderHarmony(p[1]).catch(fail);

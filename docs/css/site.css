@@ -789,3 +789,40 @@ html[data-theme="dark"].in-app .psalm-grid a.current { color: #e8a29a; border-co
 .in-app body.music-full .full-host .music-panel.blocks .m-blocks { grid-column: 3; grid-row: 1 / -1; align-self: center; }
 /* Exit sits just under Play */
 .in-app body.music-full .full-host .music-btns button.m-exit { grid-row: 3; align-self: start; margin-top: .5rem; }
+
+/* ---------- Larger text sizes ---------- */
+html[data-size="xxl"] { font-size: 150%; }
+html[data-size="xxxl"] { font-size: 175%; }
+html { --ts: 1; }
+html[data-size="s"] { --ts: .9375; }
+html[data-size="l"] { --ts: 1.125; }
+html[data-size="xl"] { --ts: 1.25; }
+html[data-size="xxl"] { --ts: 1.5; }
+html[data-size="xxxl"] { --ts: 1.75; }
+.seg.seg-many { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 14px; gap: 2px; }
+.seg.seg-many button { border-radius: 11px; padding: .5rem .3rem; }
+
+/* ---------- App psalm page: no card, full width; text size sizes only the psalm's words ---------- */
+html.in-app.fixed-size { font-size: 100%; }
+.in-app main:has(.pv) { padding-left: 14px; padding-right: 14px; }
+.in-app .psalm-page:has(.pv), .in-app .psalm-page:has(.pv.music-on) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: .2rem 0 .6rem; }
+.in-app .pv .stanzas { max-width: none; font-size: calc(1.1875rem * var(--ts)); }
+.in-app .pv .stanza { grid-template-columns: 1.5em 1fr; }
+.in-app .pv .stanza .vn { font-size: .62em; padding-top: .3em; }
+.in-app .pv .stanza .bv { font-size: .5em; }
+/* The integrated view: no box and no line above the music */
+.in-app .pv .music-panel, .in-app .pv.music-on .music-panel { background: none; border: 0; border-radius: 0; padding: .3rem 0 0; margin: 0; }
+.in-app .pv .score { margin: 0; }
+.in-app .pv .music-tools .m-full { display: none; }
+/* The selector row: same size at every text size, labels always whole, wrapping to a second row if needed */
+.pv-bar { background: var(--paper); flex-wrap: wrap; }
+.pv-bar .pv-chip { flex: 0 0 auto; max-width: 100%; font-size: 14px; }
+.pv-bar .pv-chip b { overflow: visible; text-overflow: clip; white-space: normal; }
+.pv-bar .pv-tchip { flex: 1 0 auto; }
+.pv-bar .pv-reset { margin-left: auto; }
+/* Settings in the app: the controls stay one size; the sample line shows the chosen size */
+
+.in-app .settings .set-sample { font-size: calc(1.1875rem * var(--ts)); }
+.seg.seg-many button { white-space: normal; min-width: 0; line-height: 1.2; }
+/* A psalm line too long for the screen at large sizes continues indented beneath itself */
+.in-app .pv .stanza .lines span { padding-left: .9em; text-indent: -.9em; }

@@ -74,8 +74,9 @@ final class WebModel: NSObject, ObservableObject {
         switch type {
         case "fullscreen":
             let on = (msg["on"] as? Bool) ?? false
+            // Full screen follows the phone: the page enters it when turned sideways and leaves it when upright,
+            // so the orientation is not locked here.
             withAnimation { isFullscreen = on }
-            AppDelegate.setOrientation(landscape: on)
             UIApplication.shared.isIdleTimerDisabled = on
         case "print":
             let printer = UIPrintInteractionController.shared
