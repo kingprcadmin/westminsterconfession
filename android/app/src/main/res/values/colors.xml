@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oxblood">#5B1F1F</color>
+    <color name="paper">#FBF8F1</color>
+    <color name="accent">#5B1F1F</color>
+    <color name="ink">#1E1A16</color>
+    <color name="tab_idle">#6E655B</color>
+    <color name="gold">#D4B26A</color>
+    <color name="icon_bg">#5A1F20</color>
+</resources>

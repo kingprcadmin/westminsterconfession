@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gather the website into ios/Westminster/Web for the iPhone app.
+"""Gather the website into ios/Westminster/Web for the iPhone app (and android/app/src/main/assets/Web).
 
 The app serves these files itself, so everything works without a connection:
 the pages, texts and music from docs/, plus the fonts and the organ notes used
@@ -13,6 +13,7 @@ DOCS = os.path.join(HERE, "..", "docs")
 IOS = os.path.join(HERE, "..", "ios")
 VENDOR = os.path.join(IOS, "vendor")
 OUT = os.path.join(IOS, "Westminster", "Web")
+ANDROID = os.path.join(HERE, "..", "android", "app", "src", "main", "assets", "Web")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 FONTS = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap"
 SOUND = "https://paulrosen.github.io/midi-js-soundfonts/abcjs/church_organ-mp3/"
@@ -79,6 +80,9 @@ def main():
         f.write(page)
     size = sum(os.path.getsize(os.path.join(r, n)) for r, _, fs in os.walk(OUT) for n in fs)
     print("app web files ready: %.1f MB" % (size / 1e6))
+    # The Android app bundles the same files.
+    shutil.rmtree(ANDROID, ignore_errors=True)
+    shutil.copytree(OUT, ANDROID)
 
 
 main()

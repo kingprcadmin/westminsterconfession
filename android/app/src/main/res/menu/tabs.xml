@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/tab_psalter" android:icon="@drawable/ic_psalter" android:title="@string/tab_psalter" />
+    <item android:id="@+id/tab_catechesis" android:icon="@drawable/ic_catechesis" android:title="@string/tab_catechesis" />
+    <item android:id="@+id/tab_standards" android:icon="@drawable/ic_standards" android:title="@string/tab_standards" />
+</menu>

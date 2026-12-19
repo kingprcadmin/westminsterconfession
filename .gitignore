@@ -5,3 +5,11 @@ ios/Westminster/Web/
 xcuserdata/
 *.xcuserstate
 DerivedData/
+# Android app: bundled copy of docs/, build output and the private upload key
+android/app/src/main/assets/Web/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.jks

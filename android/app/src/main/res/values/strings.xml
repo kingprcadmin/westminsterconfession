@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Westminster</string>
+    <string name="tab_psalter">Psalter</string>
+    <string name="tab_catechesis">Catechesis</string>
+    <string name="tab_standards">Standards</string>
+    <string name="settings">Settings</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="logo">The Westminster Standards</string>
+</resources>
