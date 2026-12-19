@@ -27,7 +27,7 @@ Android updates are like iPhone updates: build a new bundle with a higher `versi
 | Short description (80) | Learn the catechisms as a family, with the Scottish Psalter and its tunes. |
 | App icon | `playstore/icon-512.png` |
 | Feature graphic | `playstore/feature-graphic.png` (1024 × 500) |
-| Phone screenshots | at least 2 *(to be made: Android shots, 1080 × 2160)* |
+| Phone screenshots | the six in `playstore/screenshots-phone/` (1080 × 2160), in order |
 | Category | Books & Reference |
 | Tags | Reference, Religion |
 | Contact email | an address you are happy to show publicly |
